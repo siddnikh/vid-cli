@@ -50,7 +50,7 @@ try {
   check("vid_doctor ok", jsonOf(doctor)?.ok === true && !doctor.isError, textOf(doctor));
 
   const version = await client.callTool({ name: "vid_version", arguments: {} });
-  check("vid_version returns package version", jsonOf(version)?.version === "0.1.0", textOf(version));
+  check("vid_version returns package version", jsonOf(version)?.version === (await Bun.file(new URL("../package.json", import.meta.url)).json()).version, textOf(version));
 
   const created = await client.callTool({ name: "vid_new", arguments: { project: NAME, format: "vertical" } });
   check("vid_new creates project", jsonOf(created)?.ok === true && existsSync(FILE), textOf(created));

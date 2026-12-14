@@ -1,8 +1,9 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { createCanvas, type SKRSContext2D } from "@napi-rs/canvas";
-import type { CaptionsLayer } from "./schema";
-import { fontFamily } from "./text";
+import type { CaptionsLayer, ShadowEffect } from "./schema";
+import { fontString } from "./text";
+import { effectPad, mix, paintRuns, type Fx } from "./text-effects";
 import type { Word } from "./transcript";
 import { ensureDir, hash } from "./utils";
 
@@ -30,7 +31,8 @@ export function captionTokens(layer: CaptionsLayer, words: Word[], ctx: Pick<Cap
   const upper = layer.uppercase && layer.style !== "clean";
   const out: Token[] = [];
   for (const w of words) {
-    let text = applyReplace(w.text.trim(), replace).trim();
+    // speech models often wrap words in stray quotes or brackets; they never belong in captions
+    let text = applyReplace(w.text.trim().replace(/["“”«»\[\]()]/g, ""), replace).trim();
     if (!/[\p{L}\p{N}]/u.test(text)) continue;
     if (upper) text = text.toLocaleUpperCase();
     const start = Math.max(ctx.start, w.start) - ctx.start;
@@ -64,27 +66,37 @@ type Style = {
   boxPadY: number;
   shadow: number;
   activeScale: number;
-  family: string;
+  css: (px: number) => string;
+  fx: Fx;
+  fxMargin: number;
 };
+
+const CLEAN_SHADOW: ShadowEffect = { color: "#000000", blur: 0.3, x: 0, y: 0.05, opacity: 0.6 };
 
 function styleFor(layer: CaptionsLayer, ctx: CaptionContext): Style {
   const size = Math.round(layer.size * ctx.H);
   const boxed = layer.style === "boxed";
   const outline = layer.style === "clean" || boxed ? 0 : layer.outline;
+  const stroke = outline > 0 ? Math.max(1, Math.round(outline * ctx.H)) : 0;
+  const shadow = layer.shadow === false ? undefined : (layer.shadow ?? (layer.style === "clean" ? CLEAN_SHADOW : undefined));
+  const fx: Fx = { size, stroke, outlineColor: layer.outlineColor, glow: layer.glow || undefined, shadow };
+  const custom = Boolean(layer.glow || layer.shadow);
   return {
     size,
     lineH: Math.round(size * LINE_HEIGHT),
     stroke: outline > 0 ? Math.max(1, Math.round(outline * ctx.H)) : 0,
     boxPadX: boxed ? Math.round(size * 0.45) : 0,
     boxPadY: boxed ? Math.round(size * 0.22) : 0,
-    shadow: layer.style === "clean" ? Math.round(size * 0.3) : 0,
+    shadow: custom ? effectPad(fx) - stroke : layer.style === "clean" ? Math.round(size * 0.3) : 0,
     activeScale: layer.style === "pop" ? POP_SCALE : 1,
-    family: fontFamily(layer.font),
+    css: (px: number) => fontString(layer.font, px),
+    fx,
+    fxMargin: custom ? effectPad(fx) - stroke : 0,
   };
 }
 
 function measureWidths(m: SKRSContext2D, chunk: Chunk, s: Style) {
-  m.font = `${s.size}px ${s.family}`;
+  m.font = s.css(s.size);
   const widths = chunk.map((t) => m.measureText(t.text).width);
   return { widths, space: m.measureText(" ").width };
 }
@@ -125,12 +137,6 @@ function fitChunks(m: SKRSContext2D, chunks: Chunk[], s: Style, maxW: number) {
   return out;
 }
 
-function mix(a: string, b: string, t: number) {
-  const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
-  const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
-  return `#${pa.map((v, i) => Math.round(v + (pb[i]! - v) * t).toString(16).padStart(2, "0")).join("")}`;
-}
-
 function drawState(
   layer: CaptionsLayer,
   ctx: CaptionContext,
@@ -149,7 +155,7 @@ function drawState(
   const lineWidths = layout.lines.map((l) => l.words.reduce((sum, i, k) => sum + width(i) + (k ? space : 0), 0));
   const blockW = Math.max(...lineWidths);
   const blockH = layout.lines.length * s.lineH;
-  const margin = s.stroke + s.boxPadX + 4;
+  const margin = s.stroke + s.boxPadX + 4 + s.fxMargin;
   const cx = Math.min(Math.max(layer.x * ctx.W, blockW / 2 + margin), ctx.W - blockW / 2 - margin);
   const top = (stripH - blockH) / 2;
 
@@ -172,26 +178,19 @@ function drawState(
       x += width(i) + space;
     }
   });
-  const font = (i: number) => `${i === active ? Math.round(s.size * s.activeScale) : s.size}px ${s.family}`;
+  const font = (i: number) => s.css(i === active ? Math.round(s.size * s.activeScale) : s.size);
 
-  if (s.stroke) {
-    g.strokeStyle = layer.outlineColor;
-    g.lineWidth = s.stroke * 2;
-    for (const p of placed) {
-      g.font = font(p.i);
-      g.strokeText(chunk[p.i]!.text, p.x, p.y);
-    }
-  }
-  if (s.shadow) {
-    g.shadowColor = "rgba(0,0,0,0.6)";
-    g.shadowBlur = s.shadow;
-    g.shadowOffsetY = Math.round(s.size * 0.05);
-  }
-  for (const p of placed) {
-    g.font = font(p.i);
-    g.fillStyle = !highlights ? layer.color : p.i === active ? layer.highlight : p.i < active ? layer.color : upcoming;
-    g.fillText(chunk[p.i]!.text, p.x, p.y);
-  }
+  paintRuns(
+    g,
+    placed.map((p) => ({
+      text: chunk[p.i]!.text,
+      x: p.x,
+      y: p.y,
+      font: font(p.i),
+      color: !highlights ? layer.color : p.i === active ? layer.highlight : p.i < active ? layer.color : upcoming,
+    })),
+    s.fx,
+  );
   return canvas;
 }
 
@@ -216,7 +215,7 @@ export async function renderCaptions(
   const dir = ensureDir(join(ctx.cacheDir, "captions"));
   const base = hash(
     "captions-v1", layer.style, layer.font, layer.size, layer.x, layer.color, layer.highlight, layer.outline,
-    layer.outlineColor, layer.background, layer.maxWidth, ctx.W, ctx.H, stripH,
+    layer.outlineColor, layer.background, layer.maxWidth, ctx.W, ctx.H, stripH, layer.glow, layer.shadow, s.css(s.size),
   );
   const highlights = layer.style === "pop" || layer.style === "karaoke";
   const jobs = new Map<string, () => ReturnType<typeof drawState>>();

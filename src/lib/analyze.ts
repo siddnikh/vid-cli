@@ -27,7 +27,14 @@ function frameStats(buf: Uint8Array, gw: number, gh: number) {
     }
   }
   const bbox = maxX < 0 ? undefined : { x: minX / gw, y: minY / gh, w: (maxX - minX + 1) / gw, h: (maxY - minY + 1) / gh };
-  return { bbox, coverage: opaque / (gw * gh), partial: partial / (gw * gh), edgeTouch: edge / (2 * gh + gw) };
+  let headX: number | undefined;
+  if (bbox) {
+    const band = minY + Math.max(2, Math.round((maxY - minY + 1) * 0.18));
+    let sum = 0, cnt = 0;
+    for (let y = minY; y < band; y++) for (let x = 0; x < gw; x++) if (buf[y * gw + x]! >= 128) { sum += x; cnt++; }
+    if (cnt) headX = (sum / cnt + 0.5) / gw;
+  }
+  return { bbox, headX, coverage: opaque / (gw * gh), partial: partial / (gw * gh), edgeTouch: edge / (2 * gh + gw) };
 }
 
 function toCanvas(b: Bbox, layer: SubjectLayer, srcW: number, srcH: number, W: number, H: number): Bbox {
@@ -107,6 +114,7 @@ export async function analyzeSubject(loaded: Loaded, layer: SubjectLayer, srcPat
     },
     key: { avgCoverage: r3(avg((s) => s.coverage)), avgPartialEdge: r3(partial), edgeTouch: r3(edgeTouch), warnings },
     track: samples.filter((_, i) => i % 2 === 0).map((s) => ({ t: s.t, bbox: s.bbox && roundBox(s.bbox) })),
+    headTrack: samples.map((s) => ({ t: s.t, x: s.headX === undefined ? undefined : r3(s.headX) })),
     trackFile: join(loaded.dir, ".cache", `track-${layer.id}.json`),
   };
 }

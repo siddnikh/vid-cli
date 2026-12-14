@@ -1,6 +1,6 @@
 {
   "name": "@siddnikh/vid",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Agent-first green screen video editor: agents edit one project.json and run commands that answer in JSON.",
   "license": "MIT",
   "author": "siddnikh",
@@ -37,6 +37,7 @@
     "bin",
     "schema",
     "AGENTS.md",
+    "docs/agents",
     ".claude/skills",
     "README.md",
     "LICENSE"
@@ -59,7 +60,12 @@
     "test:captions": "VID_HOME=\"${TMPDIR:-/tmp}/vid-test-home\" bun scripts/test-captions.ts",
     "test:integrations": "VID_HOME=\"${TMPDIR:-/tmp}/vid-test-home\" bun scripts/test-integrations.ts",
     "test:mcp": "VID_HOME=\"${TMPDIR:-/tmp}/vid-test-home\" bun scripts/test-mcp.ts",
-    "test": "bun run typecheck && bun run test:e2e && bun run test:captions && bun run test:transcribe && bun run test:integrations && bun run test:mcp"
+    "test:audio": "VID_HOME=\"${TMPDIR:-/tmp}/vid-test-home\" ENGINES=\"${ENGINES:-builtin}\" bun scripts/test-audio.ts",
+    "test": "bun run typecheck && bun run test:e2e && bun run test:captions && bun run test:text && bun run test:transcribe && bun run test:integrations && bun run test:audio && bun run test:memes && bun run test:reframe && bun run test:mcp",
+    "test:text": "VID_HOME=\"${TMPDIR:-/tmp}/vid-test-home\" bun scripts/test-text.ts",
+    "test:memes": "VID_HOME=\"${TMPDIR:-/tmp}/vid-test-home\" bun scripts/test-memes.ts",
+    "test:reframe": "VID_HOME=\"${TMPDIR:-/tmp}/vid-test-home\" bun scripts/test-reframe.ts",
+    "test:audio:neural": "VID_HOME=\"${TMPDIR:-/tmp}/vid-test-home\" ENGINES=deepfilter,builtin bun scripts/test-audio.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.4.5",

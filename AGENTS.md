@@ -36,11 +36,12 @@ A good edit starts from what the person wants, not from what the tools can do. U
 | Create | `vid new <name> --format vertical --subject <file>` | Imports the recording (iPhone HDR converted, rotation baked in, constant frame rate), detects the screen colour, writes a starter project. |
 | Check the key | `vid keytest <name> --at <t>` | Open the PNG. Tune with flags until the mask is clean, then copy the values into the subject layer's `key`. Check 2 or 3 moments if the person moves. |
 | Understand the frame | `vid analyze <name>` | Use `canvas.union` (where the person is), `canvas.headTop` and `freeRegions` (paste-ready `box` values). Fix any `key.warnings`. |
-| Clean the voice | `vid clean-audio <name>` | Optional but usually worth it. Sets `audioSrc` on the subject; timing is unchanged. |
+| Clean the voice | `vid clean-audio <name>` (plus repair flags, see section 4 Audio) | Optional but usually worth it. Sets `audioSrc` on the subject; timing is unchanged. Read `echo`, `noise` and `warnings` in the report. |
 | Transcribe | `vid transcribe <name>` | Local whisper.cpp by default. Word timestamps are saved next to the recording. |
 | Cut | `vid cuts <name>`, then `--apply` | Removes silent pauses. Read `possibleRetakes` and `untranscribedSound`; delete flubbed earlier takes by editing `clips`. |
 | Build | edit `project.json`, then `vid validate <name>` | Validate after every edit. |
 | Look | `vid snapshot <name> --at a,b,c` | Open every PNG, at each moment where something appears or changes. |
+| Hear | `vid audio <name>` | Checks the mix in about a second: voice loudness, how far music sits under the voice, how deep it ducks. Fix every warning. Don't measure audio by hand. |
 | Preview | `vid preview <name>` (or `--from/--to`) | Fast, half resolution. |
 | Final | `vid render <name>` | Report the output path, duration and render time. |
 
@@ -80,13 +81,23 @@ Order matters: clean audio before transcribing (better accuracy), transcribe bef
 | `color` | solid fill | `color` |
 | `image` | background, picture, logo, screenshot (PNG transparency kept) | `src`, `box`, `fit`, `align`, `opacity` |
 | `video` | b-roll, moving background, GIPHY sticker (transparency kept) | `src`, `in`, `loop`, `volume` (0 = muted) |
-| `subject` | the keyed recording | `src`, `clips`, `key`, `audioSrc`, `volume` |
-| `text` | hook, label, callout | `text` (`\n` breaks), `x`, `y`, `anchor`, `size`, `maxWidth`, `textAlign`, `color`, `background`, `radius`, `outline`, `font` |
-| `captions` | the subject's words | `style` (`pop`, `karaoke`, `clean`, `boxed`), `maxWords`, `maxGap`, `y`, `size`, `highlight`, `uppercase`, `replace`, `source` |
+| `subject` | the keyed recording | `src`, `clips`, `key`, `audioSrc`, `volume`, `follow` |
+| `text` | hook, title, lower third, label, callout | `preset`, `text` (`\n` breaks), `subtext`, `x`, `y`, `anchor`, `size`, `maxWidth`, `color`, `background`, `glow`, `shadow`, `highlight`, `animateIn`, `animateOut`, `font` |
+| `captions` | the subject's words | `style` (`pop`, `karaoke`, `clean`, `boxed`), `maxWords`, `maxGap`, `x`, `y`, `size`, `highlight`, `uppercase`, `glow`, `shadow`, `replace`, `source` |
 
 All layers except `subject` take `start`, `end`, `fadeIn` and `fadeOut`. `fit: "cover"` fills the box and crops; `"contain"` fits without cropping; `align` places it inside the box. A subject's length is the sum of its `clips`; without a subject, set the top-level `duration`.
 
 Audio: the subject's voice is included automatically. `duck: true` lowers a track while the person speaks: use it on music, never on sound effects.
+
+Audio effects: audio tracks and subject layers take an `effects` list, applied in order: `echo` (`delay`, `decay`), `reverb` (`room`: `small` or `hall`, `mix`), `pitch` (`semitones`), `speed` (`factor`, pitch follows like tape), `eq` (`low`, `mid`, `high` in dB), `lowpass` / `highpass` (`hz`), `bitcrush` (`bits`, `downsample`, `mix`). A subject only takes effects that keep its timing, so `speed` and `pitch` are rejected there. For a phone-call voice: `"effects": [{"type": "highpass", "hz": 300}, {"type": "lowpass", "hz": 3400}]`. For a whoosh in a big room: `{"id": "whoosh", "src": "@lib/sfx/whoosh.wav", "start": 5.9, "volume": 0.7, "effects": [{"type": "reverb", "room": "hall", "mix": 0.3}]}`.
+
+Text: start from a `preset` (`title`, `subtitle`, `lower-third`, `callout`, `label`, `quote`, `neon`, `meme-top`, `meme-bottom`, `kinetic`) and override only what you need. `font` takes a file path or an installed font name (`vid fonts <query>` lists them). `animateIn`/`animateOut`: `fade`, `pop`, `slide-up|down|left|right`, `typewriter`, `blur-in`, `wipe`. Full guide: `docs/agents/text.md`.
+
+Follow camera: a landscape recording in a vertical video, or the person in a side box of a horizontal one, gets `"fit": "cover", "follow": {"smooth": 0.6}` on the subject: a virtual camera pans to keep their head in the box, with a dead zone and eased moves.
+
+Ordinary footage (podcasts, interviews, screen recordings) in the wrong aspect: `vid reframe <project> <file> --to vertical --mode track|center|blur|split` writes a reframed clip that tracks faces. Guide: `docs/agents/reframe.md`.
+
+Memes: put recognisable existing memes, reaction clips and meme sounds on the beat they reference: `vid meme find "<the joke>"`, then `vid meme add`. The `meme-editor` skill and `docs/agents/memes.md` hold the method and the rules.
 
 Captions: `replace` fixes misheard words (`{"bid": "vid"}`) and removes fillers (`{"um": ""}`). Use separate captions layers with `start`/`end` to change style for one stretch.
 
@@ -120,6 +131,18 @@ These defaults produce professional results. Break them only for a reason the pe
 - Voice first. Music `volume` 0.15 to 0.3 with `duck: true`; sound effects 0.5 to 0.8 and short.
 - At most one sound effect per transition: whooshes on background swaps, pops on stickers. More feels cheap.
 - Run `clean-audio` on room recordings; its -14 LUFS target matches Shorts, Reels and TikTok.
+- Repair flags for `clean-audio`, all optional. Pick them from what you hear and from the report's `echo`, `noise` and `warnings`:
+
+| Problem | Flag | What it does, measured on synthetic speech |
+|---|---|---|
+| Echoey or boomy room (`echo.before.lateTailDb` above about -30) | `--echo medium` (`light`, `strong`) | In a synthetic room with a 0.6 s reverb time, the level 120-300 ms after words was -26.2 dB in the recording and -21.5 dB after the default chain (compression lifts the tail). With DeepFilterNet (the default when `uv` is installed) it fell to -40.1 / -58.3 / -65.9 dB for light / medium / strong. Without uv (`--engine builtin`: a spectral dereverb plus an expander) it fell to -29.8 / -37.2 / -52.7 dB. These are measured in pauses after words; reverb that overlaps the words is reduced less and was not measured separately. Soft syllables kept their level at every setting, but check word endings after `strong`. |
+| Steady or changing background noise that the default leaves | `--denoise neural` | DeepFilterNet3: noise floor -95 dB vs -60 dB with the default `fft` on pink noise plus hum. Without uv it uses RNNoise (ffmpeg `arnndn`), which reached only -54 dB here and distorted the speech more than `fft`; prefer `fft` when uv is missing. |
+| Clicks, pops, mouth noise | `--declick` | Clicks went from 5.5 dB above the surrounding sound to -0.9 dB. Adds about 0.15 s per second of audio. |
+| Distorted, flat-topped peaks (report warns that samples look clipped) | `--declip` (`--declip force` to run it anyway) | Runs only when clipping is detected. Brought heavily clipped speech 4.2 dB closer to the unclipped original (SI-SDR). Slow on badly clipped audio: about 3x realtime. |
+| Thin, muddy or dull voice | `--voice warm`, `clear` or `broadcast` | EQ presets. `clear` cuts 300 Hz mud and lifts 3.5 kHz presence (+2.9 dB at 2.5-5 kHz); `warm` adds low body and softens the top; `broadcast` adds both lows and presence with firmer compression. |
+
+- DeepFilterNet runs locally through uv (`deepfilternet` 0.5.6, Python 3.11, PyTorch 2.2.2 on CPU). It uploads nothing, but its first run downloads about 1.4 GB into uv's cache and takes about 40 s; tell the person before the first `--echo` or `--denoise neural`, or pass `--engine builtin`. Later runs start in about 10 s and then process about 38x realtime.
+- Timing is unchanged with every flag: the output lines up with the recording to within 0.25 ms (cross-correlation), the same as the default chain. Compression makes reverb more audible, so if the default run raises `echo.after.lateTailDb` above `echo.before`, add `--echo`.
 
 **Background and keying**
 - Backgrounds should be calmer and darker than the person. A dimmed or softly blurred photo works better than a sharp, busy one.
@@ -144,7 +167,7 @@ Keying is cached per recording and setting, so only `key` changes trigger a re-k
 | Command | Default | Cloud options (need a key, may cost money, send data) |
 |---|---|---|
 | `transcribe` | `local` (whisper.cpp; run `vid setup whisper` once) | `groq`, `openai`, `deepgram`, `assemblyai`, `elevenlabs`, or a custom command |
-| `clean-audio` | `local` (ffmpeg) | `elevenlabs` |
+| `clean-audio` | `local` (ffmpeg; `--echo` and `--denoise neural` use DeepFilterNet through uv, local, about 1.4 GB on first run) | `elevenlabs` |
 | `stock` | none | `pexels`, `pixabay` (free keys) |
 | `giphy` | none | GIPHY (free key) |
 | `youtube` | yt-dlp, no key | |
@@ -166,6 +189,7 @@ Keying is cached per recording and setting, so only `key` changes trigger a re-k
 - Use the `freeRegions` and `canvas.union` numbers for placement; open images only to verify.
 - Snapshot at preview size (the default); use `--final` only to check fine edges.
 - Render sections with `--from/--to` while tuning one moment.
+- Read this manual once; `vid schema` and `vid help <command>` answer the rest. Don't read vid's source code to learn a field.
 - Don't re-run `analyze`, `transcribe` or `keytest` unless the recording or key changed; results are cached.
 - `vid validate` is cheap and renders are not. Validate first.
 
@@ -176,7 +200,7 @@ Keying is cached per recording and setting, so only `key` changes trigger a re-k
 - [ ] captions match the words (spot-check 3 moments; fix with `replace`)
 - [ ] snapshot at every moment something appears; face never covered; text inside the safe zone; no green fringe
 - [ ] the first 2 seconds carry the hook and a visual change
-- [ ] music ducks under speech and fades out at the end
+- [ ] `vid audio` reports no warnings (music under the voice, ducking audible); music fades out at the end
 - [ ] final render done; report the path, duration, render time, services used, credits files, and anything you were unsure about (for example "the key on your hair at 0:12 is slightly soft")
 
 Never describe something you didn't check as done. If you skipped a step, say so.
@@ -193,6 +217,8 @@ Never describe something you didn't check as done. If you skipped a step, say so
 | Snapshot shows only the background, no person | Key colour wrong or similarity far too high: run `vid keytest` and check `key.color`. |
 | Colours look washed out | The recording was HDR: re-import with `vid ingest --force`, or record with HDR Video off. |
 | yt-dlp errors | Update it: `uv tool upgrade yt-dlp` or `brew upgrade yt-dlp`. |
+| Voice sounds echoey, boomy, noisy or clicky | `vid clean-audio <name> --echo medium` for room echo, `--denoise neural` for noise the default leaves, `--declick` for clicks, `--voice clear` for boominess. Compare `echo` and `noise` before and after in the report, then listen with `vid preview`. |
+| DeepFilterNet fails or uv is missing | `--engine builtin` works without Python; with `--engine auto` vid falls back by itself and says so in `warnings`. |
 
 Captions follow `clips` automatically; if they drift after cuts, re-run `vid transcribe <name> --force`.
 

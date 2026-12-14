@@ -278,7 +278,7 @@ async function main() {
         if (layer.type !== "subject") continue;
         const r = await analyzeSubject(loaded, layer, resolveAsset(loaded.dir, layer.src));
         await Bun.write(r.trackFile, JSON.stringify(r, null, 2));
-        const { track, ...summary } = r;
+        const { track, headTrack: _h, ...summary } = r;
         results.push({ ...summary, trackSamples: track.length });
       }
       ok({ seconds: seconds(started), subjects: results });

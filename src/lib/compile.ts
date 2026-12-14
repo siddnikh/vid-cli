@@ -1,16 +1,17 @@
 import { join } from "node:path";
+import { effectsGraph, speedFactor } from "./audio-effects";
 import { hasEncoder } from "./ffmpeg";
-import { ensureKeyed, type Quality } from "./key";
+import { ensureKeyed, keySize, type Quality } from "./key";
+import { followCrop } from "./follow";
 import { probeCached, resolveTimeline, type Loaded } from "./project";
 import { FORMATS, PREVIEW_SCALE, type Layer } from "./schema";
-import { renderCaptions } from "./captions";
-import { renderText } from "./text";
 import { loadTranscript, toTimeline } from "./transcript";
 import { ensureDir, even, resolveAsset, VidError } from "./utils";
 
 type Output =
   | { kind: "video"; path: string; from?: number; to?: number }
-  | { kind: "frames"; dir: string; times: number[] };
+  | { kind: "frames"; dir: string; times: number[] }
+  | { kind: "stems"; dir: string };
 
 const ALIGN = { left: 0, top: 0, center: 0.5, right: 1, bottom: 1 } as const;
 const n = (v: number) => Number(v.toFixed(4)).toString();
@@ -56,6 +57,7 @@ export async function compile(loaded: Loaded, quality: Quality, output: Output) 
   const agraph: string[] = [];
   const voices: string[] = [];
   const keyed: Record<string, { color: string; cached: boolean }> = {};
+  const followed: Record<string, { panPx: number }> = {};
   let current = "base";
   let k = 0;
 
@@ -66,9 +68,11 @@ export async function compile(loaded: Loaded, quality: Quality, output: Output) 
     const next = `C${k}`;
 
     if (layer.type === "text") {
-      const t = await renderText(layer, W, H, cacheDir);
-      const idx = addInput(["-loop", "1", "-framerate", String(fps), "-t", n(len), "-i", t.path]);
-      graph.push(`[${idx}:v]format=rgba,${[...alphaEnvelope(start, end, layer.fadeIn, layer.fadeOut), `setpts=PTS-STARTPTS+${n(start)}/TB`].join(",")}[${label}]`);
+      const { renderText } = await import("./text");
+      const t = await renderText(layer, W, H, cacheDir, { fps, duration: len });
+      const idx = addInput(t.input);
+      const head = t.animated ? `fps=${fps},format=rgba` : "format=rgba";
+      graph.push(`[${idx}:v]${[head, ...alphaEnvelope(start, end, t.fadeIn, t.fadeOut), `setpts=PTS-STARTPTS+${n(start)}/TB`].join(",")}[${label}]`);
       graph.push(`[${current}][${label}]overlay=x=${t.x}:y=${t.y}:eof_action=pass:format=auto[${next}]`);
       current = next;
       continue;
@@ -81,6 +85,7 @@ export async function compile(loaded: Loaded, quality: Quality, output: Output) 
       const transcript = await loadTranscript(dir, subject.layer.src);
       if (!transcript) throw new VidError(`no transcript for ${subject.layer.src}`, `run "vid transcribe ${loaded.name}"`);
       const words = toTimeline(transcript.words, subject.clips!, subject.start).filter((w) => w.end > start && w.start < end);
+      const { renderCaptions } = await import("./captions");
       const cap = await renderCaptions(layer, words, { W, H, fps, start, end, cacheDir });
       if (cap) {
         const idx = addInput(cap.args);
@@ -98,9 +103,16 @@ export async function compile(loaded: Loaded, quality: Quality, output: Output) 
     if (layer.type === "color") {
       chain = [`color=c=${hex(layer.color)}:s=${W}x${H}:r=${fps}:d=${n(len)}`, "format=rgba", ...alphaEnvelope(start, end, layer.fadeIn, layer.fadeOut)].join(",");
     } else if (layer.type === "image") {
-      const idx = addInput(["-loop", "1", "-framerate", String(fps), "-t", n(len), "-i", item.path!]);
+      const idx = addInput(["-i", item.path!]);
       const p = placement(layer, W, H, flags);
-      chain = [`[${idx}:v]${p.fit}`, "format=rgba", ...p.opacity, ...alphaEnvelope(start, end, layer.fadeIn, layer.fadeOut)].join(",");
+      chain = [
+        `[${idx}:v]${p.fit}`,
+        "format=rgba",
+        ...p.opacity,
+        // decode and scale once, then repeat the finished frame
+        `loop=loop=-1:size=1:start=0,setpts=N/${fps}/TB,trim=duration=${n(len)}`,
+        ...alphaEnvelope(start, end, layer.fadeIn, layer.fadeOut),
+      ].join(",");
       ({ x, y } = p);
     } else if (layer.type === "video") {
       const loop = layer.loop ? ["-stream_loop", "-1"] : [];
@@ -124,14 +136,23 @@ export async function compile(loaded: Loaded, quality: Quality, output: Output) 
         graph.push(`[${idx}:v]setpts=PTS-STARTPTS[s${k}v${i}]`);
       });
       const p = placement(layer, W, H, flags);
+      let fit = p.fit;
+      ({ x, y } = p);
+      if (layer.follow && layer.fit === "cover") {
+        const info = await probeCached(item.path!);
+        const ks = keySize(layer, project.format, info.video!.displayWidth, info.video!.displayHeight, quality);
+        const f = await followCrop({ loaded, layer, srcPath: item.path!, clips, keyedW: ks.w, keyedH: ks.h, W, H, fps, label: `follow${k}`, flags });
+        fit = f.filter;
+        ({ x, y } = f);
+        followed[layer.id] = { panPx: f.panPx };
+      }
       chain = [
         `${clips.map((_, i) => `[s${k}v${i}]`).join("")}concat=n=${clips.length}:v=1:a=0`,
         `fps=${fps}`,
-        p.fit,
+        fit,
         "format=rgba",
         ...p.opacity,
       ].join(",");
-      ({ x, y } = p);
       const audioPath = layer.audioSrc ? resolveAsset(dir, layer.audioSrc) : item.path!;
       const info = await probeCached(audioPath);
       if (info.audio && layer.volume > 0) {
@@ -141,9 +162,12 @@ export async function compile(loaded: Loaded, quality: Quality, output: Output) 
             `[${aIdx}:a]asetpts=PTS-STARTPTS,afade=t=in:d=0.012,afade=t=out:st=${n(Math.max(0, c.out - c.in - 0.012))}:d=0.012[s${k}a${i}]`,
           );
         });
-        agraph.push(
-          `${clips.map((_, i) => `[s${k}a${i}]`).join("")}concat=n=${clips.length}:v=0:a=1,volume=${n(layer.volume)},adelay=${Math.round(start * 1000)}:all=1[voice${k}]`,
-        );
+        const joined = `${clips.map((_, i) => `[s${k}a${i}]`).join("")}concat=n=${clips.length}:v=0:a=1`;
+        const tail = `volume=${n(layer.volume)},adelay=${Math.round(start * 1000)}:all=1[voice${k}]`;
+        if (layer.effects?.length) {
+          agraph.push(`${joined},aresample=48000,aformat=channel_layouts=stereo[sfx${k}]`);
+          agraph.push(`[${effectsGraph(layer.effects, `sfx${k}`, `sfx${k}`, (l) => agraph.push(l))}]${tail}`);
+        } else agraph.push(`${joined},${tail}`);
         voices.push(`voice${k}`);
       }
     }
@@ -174,14 +198,17 @@ export async function compile(loaded: Loaded, quality: Quality, output: Output) 
     const end = Math.min(duration, a.end ?? duration);
     const len = Math.max(0.01, end - a.start);
     const loop = a.loop ? ["-stream_loop", "-1"] : [];
-    const idx = addInput([...loop, "-ss", n(a.in), "-t", n(len), "-i", path]);
+    const idx = addInput([...loop, "-ss", n(a.in), "-t", n(len * speedFactor(a.effects)), "-i", path]);
     const fades = [
       a.fadeIn > 0 ? `afade=t=in:d=${n(a.fadeIn)}` : "",
       a.fadeOut > 0 ? `afade=t=out:st=${n(Math.max(0, len - a.fadeOut))}:d=${n(a.fadeOut)}` : "",
     ].filter(Boolean);
-    agraph.push(
-      [`[${idx}:a]aresample=48000`, "aformat=channel_layouts=stereo", `volume=${n(a.volume)}`, ...fades, `adelay=${Math.round(a.start * 1000)}:all=1`].join(",") + `[m${i}]`,
-    );
+    const tail = [`volume=${n(a.volume)}`, ...fades, `adelay=${Math.round(a.start * 1000)}:all=1`];
+    if (a.effects?.length) {
+      agraph.push(`[${idx}:a]aresample=48000,aformat=channel_layouts=stereo[mfx${i}]`);
+      const fx = effectsGraph(a.effects, `mfx${i}`, `mfx${i}`, (l) => agraph.push(l));
+      agraph.push(`[${fx}]atrim=end=${n(len)},${tail.join(",")}[m${i}]`);
+    } else agraph.push([`[${idx}:a]aresample=48000`, "aformat=channel_layouts=stereo", ...tail].join(",") + `[m${i}]`);
     (a.duck ? ducked : music).push(`m${i}`);
   });
 
@@ -210,6 +237,20 @@ export async function compile(loaded: Loaded, quality: Quality, output: Output) 
       voiceBus = "voicemix";
       music.push("ducked");
     } else music.push("duckbus");
+  }
+  if (output.kind === "stems") {
+    const stems: string[] = [];
+    const sil = (l: string) => `anullsrc=r=48000:cl=stereo,atrim=0:${n(duration)}[${l}]`;
+    agraph.push(sil("s0"), sil("s1"));
+    agraph.push(`[s0]${voiceBus ? `[${voiceBus}]` : ""}amix=inputs=${voiceBus ? 2 : 1}:normalize=0:duration=first[vstem]`);
+    agraph.push(`[s1]${music.map((m) => `[${m}]`).join("")}amix=inputs=${music.length + 1}:normalize=0:duration=first[mstem]`);
+    for (const [label, file] of [["vstem", "voice.wav"], ["mstem", "music.wav"]] as const) {
+      stems.push("-map", `[${label}]`, "-c:a", "pcm_s16le", "-ar", "48000", join(output.dir, file));
+    }
+    return {
+      args: [...inputs.flat(), "-filter_complex", agraph.join(";\n"), ...stems],
+      width: W, height: H, duration, keyed,
+    };
   }
   const allAudio = [...(voiceBus ? [voiceBus] : []), ...music];
   agraph.push(`anullsrc=r=48000:cl=stereo,atrim=0:${n(duration)}[silence]`);

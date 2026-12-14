@@ -477,6 +477,210 @@
                 "minimum": 0,
                 "maximum": 4
               },
+              "effects": {
+                "description": "audio effects in order, e.g. [{\"type\":\"reverb\",\"room\":\"small\",\"mix\":0.2}]",
+                "maxItems": 12,
+                "type": "array",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "echo"
+                        },
+                        "delay": {
+                          "default": 0.25,
+                          "description": "seconds between repeats",
+                          "type": "number",
+                          "minimum": 0.02,
+                          "maximum": 2
+                        },
+                        "decay": {
+                          "default": 0.4,
+                          "description": "level of each repeat relative to the one before",
+                          "type": "number",
+                          "minimum": 0.05,
+                          "maximum": 0.9
+                        }
+                      },
+                      "required": [
+                        "type"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "reverb"
+                        },
+                        "room": {
+                          "default": "small",
+                          "description": "small: about 0.45 s decay; hall: about 1.8 s",
+                          "type": "string",
+                          "enum": [
+                            "small",
+                            "hall"
+                          ]
+                        },
+                        "mix": {
+                          "default": 0.2,
+                          "description": "share of reverberated sound; 0.1 to 0.3 sounds natural",
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        }
+                      },
+                      "required": [
+                        "type"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "pitch"
+                        },
+                        "semitones": {
+                          "type": "number",
+                          "minimum": -12,
+                          "maximum": 12,
+                          "description": "shift pitch, keeping the length (not allowed on a subject: it moves the voice by up to 40 ms)"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "semitones"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "speed"
+                        },
+                        "factor": {
+                          "type": "number",
+                          "minimum": 0.25,
+                          "maximum": 4,
+                          "description": "play faster (>1) or slower, pitch follows like tape; audio tracks only"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "factor"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "eq"
+                        },
+                        "low": {
+                          "default": 0,
+                          "description": "dB shelf below 200 Hz",
+                          "type": "number",
+                          "minimum": -24,
+                          "maximum": 24
+                        },
+                        "mid": {
+                          "default": 0,
+                          "description": "dB bell around 1 kHz",
+                          "type": "number",
+                          "minimum": -24,
+                          "maximum": 24
+                        },
+                        "high": {
+                          "default": 0,
+                          "description": "dB shelf above 4 kHz",
+                          "type": "number",
+                          "minimum": -24,
+                          "maximum": 24
+                        }
+                      },
+                      "required": [
+                        "type"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "lowpass"
+                        },
+                        "hz": {
+                          "type": "number",
+                          "minimum": 50,
+                          "maximum": 20000,
+                          "description": "cut above this frequency (muffled: 800; telephone: 3400)"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "hz"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "highpass"
+                        },
+                        "hz": {
+                          "type": "number",
+                          "minimum": 20,
+                          "maximum": 10000,
+                          "description": "cut below this frequency (telephone: 300; thin radio: 500)"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "hz"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "bitcrush"
+                        },
+                        "bits": {
+                          "default": 6,
+                          "type": "integer",
+                          "minimum": 2,
+                          "maximum": 16
+                        },
+                        "downsample": {
+                          "default": 4,
+                          "description": "keep every nth sample for a lo-fi, aliased sound",
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 50
+                        },
+                        "mix": {
+                          "default": 1,
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        }
+                      },
+                      "required": [
+                        "type"
+                      ]
+                    }
+                  ],
+                  "description": "audio effect, applied in order"
+                }
+              },
               "start": {
                 "default": 0,
                 "type": "number",
@@ -557,6 +761,18 @@
                 "type": "number",
                 "minimum": 0,
                 "maximum": 1
+              },
+              "follow": {
+                "description": "with fit \"cover\": a virtual camera pans to keep the person in the box (e.g. landscape recording in a vertical video)",
+                "type": "object",
+                "properties": {
+                  "smooth": {
+                    "default": 0.6,
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
               }
             },
             "required": [
@@ -579,6 +795,26 @@
                 "type": "string",
                 "minLength": 1
               },
+              "preset": {
+                "description": "fills font, size, position, colours, effects and animation; any field you set wins. See docs/agents/text.md",
+                "type": "string",
+                "enum": [
+                  "title",
+                  "subtitle",
+                  "lower-third",
+                  "callout",
+                  "label",
+                  "quote",
+                  "neon",
+                  "meme-top",
+                  "meme-bottom",
+                  "kinetic"
+                ]
+              },
+              "subtext": {
+                "description": "second, smaller line (lower-third name tag: name in text, role in subtext)",
+                "type": "string"
+              },
               "start": {
                 "default": 0,
                 "type": "number",
@@ -599,83 +835,251 @@
                 "minimum": 0
               },
               "x": {
-                "default": 0.5,
+                "description": "default 0.5",
                 "type": "number",
                 "minimum": -1,
                 "maximum": 2
               },
               "y": {
-                "default": 0.15,
+                "description": "default 0.15",
                 "type": "number",
                 "minimum": -1,
                 "maximum": 2
               },
               "anchor": {
-                "default": "center",
+                "description": "which point of the text box sits at x,y; default center",
                 "type": "string",
                 "enum": [
                   "top-left",
                   "top",
+                  "top-right",
+                  "left",
                   "center",
-                  "bottom"
+                  "right",
+                  "bottom-left",
+                  "bottom",
+                  "bottom-right"
                 ]
               },
               "size": {
-                "default": 0.05,
+                "description": "text height as a fraction of the frame height; default 0.05",
                 "type": "number",
                 "exclusiveMinimum": 0,
                 "maximum": 0.3
               },
               "color": {
-                "default": "#ffffff",
+                "description": "default #ffffff",
                 "type": "string",
                 "pattern": "^#[0-9a-fA-F]{6}$"
               },
               "font": {
-                "default": "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+                "description": "font name (\"Arial Black\", \"Helvetica Neue Bold\", \"SF Pro Display Semibold\") or .ttf/.otf path; \"vid fonts <query>\" lists names. Default Arial Bold",
                 "type": "string"
               },
               "outline": {
-                "default": 0.004,
+                "description": "outline width as a fraction of the frame height; default 0.004; 0 for none",
                 "type": "number",
                 "minimum": 0,
                 "maximum": 0.02
               },
               "outlineColor": {
-                "default": "#000000",
+                "description": "default #000000",
                 "type": "string",
                 "pattern": "^#[0-9a-fA-F]{6}$"
               },
               "background": {
-                "type": "string",
-                "pattern": "^#[0-9a-fA-F]{6}$"
+                "description": "box behind the text; \"none\" removes a preset's box",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  {
+                    "type": "string",
+                    "const": "none"
+                  }
+                ]
+              },
+              "backgroundOpacity": {
+                "description": "default 1",
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
               },
               "padding": {
-                "default": 0.012,
+                "description": "box padding as a fraction of the frame height; default 0.012",
                 "type": "number",
                 "minimum": 0,
                 "maximum": 0.1
               },
               "radius": {
-                "default": 0.25,
+                "description": "box corner radius as a fraction of the text size; default 0.25",
                 "type": "number",
                 "minimum": 0,
                 "maximum": 1
               },
               "maxWidth": {
-                "default": 0.9,
+                "description": "wrap width as a fraction of the frame width; default 0.9",
                 "type": "number",
                 "exclusiveMinimum": 0,
                 "maximum": 1
               },
               "textAlign": {
-                "default": "center",
+                "description": "default center",
                 "type": "string",
                 "enum": [
                   "left",
                   "center",
                   "right"
                 ]
+              },
+              "lineHeight": {
+                "description": "line spacing as a multiple of the size; default 1.2",
+                "type": "number",
+                "minimum": 0.8,
+                "maximum": 2
+              },
+              "uppercase": {
+                "description": "default false",
+                "type": "boolean"
+              },
+              "highlight": {
+                "description": "colour specific words or phrases, matched ignoring case and punctuation: {\"words\": [\"free\"], \"color\": \"#ffd400\"}",
+                "type": "object",
+                "properties": {
+                  "words": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "color": {
+                    "default": "#ffd400",
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  }
+                },
+                "required": [
+                  "words"
+                ]
+              },
+              "glow": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "color": {
+                        "default": "#ffd400",
+                        "type": "string",
+                        "pattern": "^#[0-9a-fA-F]{6}$"
+                      },
+                      "radius": {
+                        "default": 0.35,
+                        "description": "how far the glow reaches, as a fraction of the text size",
+                        "type": "number",
+                        "minimum": 0.02,
+                        "maximum": 2
+                      },
+                      "strength": {
+                        "default": 0.8,
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "description": "soft or neon glow around the letters; {} uses the defaults; false turns off a preset's glow"
+                  },
+                  {
+                    "type": "boolean",
+                    "const": false
+                  }
+                ]
+              },
+              "shadow": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "color": {
+                        "default": "#000000",
+                        "type": "string",
+                        "pattern": "^#[0-9a-fA-F]{6}$"
+                      },
+                      "blur": {
+                        "default": 0.15,
+                        "description": "fraction of the text size",
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 2
+                      },
+                      "x": {
+                        "default": 0,
+                        "description": "offset as a fraction of the text size",
+                        "type": "number",
+                        "minimum": -1,
+                        "maximum": 1
+                      },
+                      "y": {
+                        "default": 0.06,
+                        "description": "offset as a fraction of the text size",
+                        "type": "number",
+                        "minimum": -1,
+                        "maximum": 1
+                      },
+                      "opacity": {
+                        "default": 0.6,
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "description": "drop shadow under the text (or under the background box); {} uses the defaults; false turns off a preset's shadow"
+                  },
+                  {
+                    "type": "boolean",
+                    "const": false
+                  }
+                ]
+              },
+              "animateIn": {
+                "description": "default none",
+                "type": "string",
+                "enum": [
+                  "none",
+                  "fade",
+                  "pop",
+                  "slide-up",
+                  "slide-down",
+                  "slide-left",
+                  "slide-right",
+                  "typewriter",
+                  "blur-in",
+                  "wipe"
+                ]
+              },
+              "animateOut": {
+                "description": "default none",
+                "type": "string",
+                "enum": [
+                  "none",
+                  "fade",
+                  "pop",
+                  "slide-up",
+                  "slide-down",
+                  "slide-left",
+                  "slide-right",
+                  "typewriter",
+                  "blur-in",
+                  "wipe"
+                ]
+              },
+              "animDuration": {
+                "description": "seconds per in/out animation; default 0.3 (typewriter: about 0.04 s per character)",
+                "type": "number",
+                "minimum": 0.05,
+                "maximum": 3
               }
             },
             "required": [
@@ -794,6 +1198,84 @@
                 "additionalProperties": {
                   "type": "string"
                 }
+              },
+              "glow": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "color": {
+                        "default": "#ffd400",
+                        "type": "string",
+                        "pattern": "^#[0-9a-fA-F]{6}$"
+                      },
+                      "radius": {
+                        "default": 0.35,
+                        "description": "how far the glow reaches, as a fraction of the text size",
+                        "type": "number",
+                        "minimum": 0.02,
+                        "maximum": 2
+                      },
+                      "strength": {
+                        "default": 0.8,
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "description": "soft or neon glow around the letters; {} uses the defaults; false turns off a preset's glow"
+                  },
+                  {
+                    "type": "boolean",
+                    "const": false
+                  }
+                ]
+              },
+              "shadow": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "color": {
+                        "default": "#000000",
+                        "type": "string",
+                        "pattern": "^#[0-9a-fA-F]{6}$"
+                      },
+                      "blur": {
+                        "default": 0.15,
+                        "description": "fraction of the text size",
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 2
+                      },
+                      "x": {
+                        "default": 0,
+                        "description": "offset as a fraction of the text size",
+                        "type": "number",
+                        "minimum": -1,
+                        "maximum": 1
+                      },
+                      "y": {
+                        "default": 0.06,
+                        "description": "offset as a fraction of the text size",
+                        "type": "number",
+                        "minimum": -1,
+                        "maximum": 1
+                      },
+                      "opacity": {
+                        "default": 0.6,
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "description": "drop shadow under the text (or under the background box); {} uses the defaults; false turns off a preset's shadow"
+                  },
+                  {
+                    "type": "boolean",
+                    "const": false
+                  }
+                ]
               }
             },
             "required": [
@@ -853,6 +1335,210 @@
           "duck": {
             "default": false,
             "type": "boolean"
+          },
+          "effects": {
+            "description": "audio effects in order, e.g. [{\"type\":\"reverb\",\"room\":\"small\",\"mix\":0.2}]",
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "echo"
+                    },
+                    "delay": {
+                      "default": 0.25,
+                      "description": "seconds between repeats",
+                      "type": "number",
+                      "minimum": 0.02,
+                      "maximum": 2
+                    },
+                    "decay": {
+                      "default": 0.4,
+                      "description": "level of each repeat relative to the one before",
+                      "type": "number",
+                      "minimum": 0.05,
+                      "maximum": 0.9
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "reverb"
+                    },
+                    "room": {
+                      "default": "small",
+                      "description": "small: about 0.45 s decay; hall: about 1.8 s",
+                      "type": "string",
+                      "enum": [
+                        "small",
+                        "hall"
+                      ]
+                    },
+                    "mix": {
+                      "default": 0.2,
+                      "description": "share of reverberated sound; 0.1 to 0.3 sounds natural",
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "pitch"
+                    },
+                    "semitones": {
+                      "type": "number",
+                      "minimum": -12,
+                      "maximum": 12,
+                      "description": "shift pitch, keeping the length (not allowed on a subject: it moves the voice by up to 40 ms)"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "semitones"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "speed"
+                    },
+                    "factor": {
+                      "type": "number",
+                      "minimum": 0.25,
+                      "maximum": 4,
+                      "description": "play faster (>1) or slower, pitch follows like tape; audio tracks only"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "factor"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "eq"
+                    },
+                    "low": {
+                      "default": 0,
+                      "description": "dB shelf below 200 Hz",
+                      "type": "number",
+                      "minimum": -24,
+                      "maximum": 24
+                    },
+                    "mid": {
+                      "default": 0,
+                      "description": "dB bell around 1 kHz",
+                      "type": "number",
+                      "minimum": -24,
+                      "maximum": 24
+                    },
+                    "high": {
+                      "default": 0,
+                      "description": "dB shelf above 4 kHz",
+                      "type": "number",
+                      "minimum": -24,
+                      "maximum": 24
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "lowpass"
+                    },
+                    "hz": {
+                      "type": "number",
+                      "minimum": 50,
+                      "maximum": 20000,
+                      "description": "cut above this frequency (muffled: 800; telephone: 3400)"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "hz"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "highpass"
+                    },
+                    "hz": {
+                      "type": "number",
+                      "minimum": 20,
+                      "maximum": 10000,
+                      "description": "cut below this frequency (telephone: 300; thin radio: 500)"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "hz"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "bitcrush"
+                    },
+                    "bits": {
+                      "default": 6,
+                      "type": "integer",
+                      "minimum": 2,
+                      "maximum": 16
+                    },
+                    "downsample": {
+                      "default": 4,
+                      "description": "keep every nth sample for a lo-fi, aliased sound",
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 50
+                    },
+                    "mix": {
+                      "default": 1,
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ]
+                }
+              ],
+              "description": "audio effect, applied in order"
+            }
           }
         },
         "required": [

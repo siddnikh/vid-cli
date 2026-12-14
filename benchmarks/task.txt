@@ -1,0 +1,14 @@
+Edit a video for me. The files are in this folder:
+- greenscreen.mov: me talking in front of a green screen (about 20 seconds, with some long pauses)
+- bg.jpg: background image
+- logo.png: my logo (transparent PNG)
+- music.wav: background music
+
+Make a vertical 1080x1920 short and save it as out.mp4 in this folder:
+1. Remove the green screen and put bg.jpg behind me.
+2. Cut out the long silent pauses so it feels tight.
+3. Add captions of what I say, a few words at a time, in the lower part of the frame.
+4. Show logo.png in the top-left corner from 2 s to 6 s, fading in and out.
+5. Add music.wav quietly under my voice, and lower it further while I'm talking.
+
+Work autonomously and do not ask me questions. Check your own result before finishing. Do not install anything globally or with sudo (a local virtualenv or project-local install is fine). When done, reply with a short summary.

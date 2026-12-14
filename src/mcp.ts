@@ -192,7 +192,7 @@ const SPECS: Spec[] = [
   {
     name: "clean_audio",
     command: ["clean-audio"],
-    description: "Clean up the subject's voice (noise reduction and loudness).",
+    description: "Clean up and repair the subject's voice (noise reduction, echo removal, declick, declip, EQ, loudness). Timing is unchanged.",
     positional: ["project"],
     shape: {
       project,
@@ -200,6 +200,12 @@ const SPECS: Spec[] = [
       provider: z.enum(["local", "elevenlabs"]).optional(),
       strength: z.enum(["light", "medium", "strong"]).optional(),
       target: num("loudness target in LUFS (default -14)"),
+      echo: z.enum(["light", "medium", "strong"]).optional().describe("reduce room echo and reverb"),
+      denoise: z.enum(["fft", "neural"]).optional().describe("noise reduction method (default fft)"),
+      declick: bool("remove clicks and pops"),
+      declip: z.enum(["auto", "force"]).optional().describe("repair clipped peaks: auto runs only when clipping is detected"),
+      voice: z.enum(["warm", "clear", "broadcast"]).optional().describe("EQ preset for the voice"),
+      engine: z.enum(["auto", "deepfilter", "builtin"]).optional().describe("auto uses DeepFilterNet through uv when available (first run downloads about 1.4 GB); builtin needs no Python"),
     },
     plugin: "clean-audio",
   },

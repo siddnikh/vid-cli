@@ -2,7 +2,32 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org).
 
-## [0.1.0] - Unreleased
+## [0.2.0] - Unreleased
+
+### Added
+
+- Text presets (`title`, `subtitle`, `lower-third`, `callout`, `label`, `quote`, `neon`, `meme-top`, `meme-bottom`, `kinetic`), `subtext`, glow, drop shadow, highlighted words, and in/out animations (`fade`, `pop`, `slide-*`, `typewriter`, `blur-in`, `wipe`) rendered as short image sequences. Glow and shadow on captions.
+- Fonts by name, and `vid fonts` to list and resolve them.
+- `follow` on subject layers: a smoothed virtual camera that keeps the person's head in a `cover` box.
+- `vid reframe`: 16:9 to 9:16 (or square) for ordinary footage, with face tracking, scene-cut resets, and `center`, `blur` and `split` modes.
+- `vid meme`: a library of 75 meme formats, reactions and sounds; `find` ranks them for a joke, `add` inserts the original meme at a spoken word, `clip` fetches reactions and sounds, `freeze` makes a freeze frame, `make` captions a template when asked. The `meme-editor` skill.
+- `vid audio`: checks the mix (voice loudness, music level under speech and in gaps, ducking depth) with warnings.
+- `vid youtube clip --audio-only`.
+- `vid clean-audio` repairs: `--echo light|medium|strong` (DeepFilterNet3 run locally through uv, or a built-in spectral dereverb and expander with `--engine builtin`), `--denoise neural` (DeepFilterNet3, or RNNoise through ffmpeg `arnndn` without uv), `--declick`, `--declip` (only when clipping is detected, or `force`) and `--voice warm|clear|broadcast`. Timing stays within 0.25 ms of the recording. On synthetic speech in a 0.6 s reverb room, `--echo medium` lowered the level 120-300 ms after words from -26.2 dB in the recording to -58.3 dB (built-in engine: -37.2 dB); `--denoise neural` lowered the noise floor to -95 dB, against -60 dB for the default.
+- The `clean-audio` report adds before/after echo measures (late tail level, decay time, estimated RT60, measured at word ends from the transcript or from silence detection), clipping, per-stage timings and warnings.
+- `effects` on audio tracks and subject layers: `echo`, `reverb`, `pitch`, `speed`, `eq`, `lowpass`, `highpass`, `bitcrush`. Subjects reject `speed` and `pitch`, which would move the voice off the picture.
+- `bun run test:audio`.
+- `vid transcribe` lists uncertain words and suggests a larger model when there are many.
+- `benchmarks/`: the agent benchmark (Claude Code with and without vid), its harness, results and charts.
+
+### Changed
+
+- Image layers are decoded and scaled once and then repeated, instead of every frame.
+- The text renderer loads only when a project has text or captions, so other commands start about 3x faster.
+- Captions drop stray quote marks and brackets that speech models add around words.
+- YouTube downloads retry once when YouTube refuses a stream.
+
+## [0.1.0] - 2026-12-14
 
 First public release.
 

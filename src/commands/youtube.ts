@@ -1,11 +1,11 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { Command } from "../lib/command";
-import { clipYouTube, recordSource, RIGHTS_NOTICE, searchYouTube } from "../lib/integrations/youtube";
+import { clipYouTube, clipYouTubeAudio, recordSource, RIGHTS_NOTICE, searchYouTube } from "../lib/integrations/youtube";
 import { loadProject } from "../lib/project";
 import { parseTime, VidError } from "../lib/utils";
 
-const USAGE = 'vid youtube search "<query>" [--count 5] | vid youtube clip <project> <url> --from <t> --to <t> [--name n] [--max-height 1080]';
+const USAGE = 'vid youtube search "<query>" [--count 5] | vid youtube clip <project> <url> --from <t> --to <t> [--name n] [--max-height 1080] [--audio-only [--loudness -16] [--trim-silence]]';
 
 function videoId(url: string) {
   try {
@@ -21,7 +21,7 @@ const stamp = (t: number) => String(Number(t.toFixed(2))).replace(".", "_");
 
 export default {
   usage: USAGE,
-  summary: "search YouTube, and download a section of a video as a 30 fps clip into assets/youtube",
+  summary: "search YouTube, and download a section of a video as a 30 fps clip (or audio only) into assets/youtube",
   async run({ positional, flags }) {
     const [action, ...rest] = positional;
 
@@ -57,6 +57,44 @@ export default {
 
       const clipName = typeof flags.name === "string" ? flags.name : `yt-${videoId(url) ?? "clip"}-${stamp(from)}-${stamp(to)}`;
       if (!/^[a-z0-9][a-z0-9-_]*$/i.test(clipName)) throw new VidError(`invalid --name: ${clipName}`, "use letters, digits, - and _ (no extension)");
+      const audioOnly = flags["audio-only"] !== undefined;
+      if (audioOnly) {
+        const loudness = flags.loudness === undefined ? undefined : Number(flags.loudness);
+        if (loudness !== undefined && (!Number.isFinite(loudness) || loudness < -40 || loudness > -5))
+          throw new VidError("--loudness must be a LUFS value from -40 to -5", "e.g. --loudness -16 for sound effects");
+        const outPath = join(loaded.dir, "assets", "youtube", `${clipName}.wav`);
+        const replaced = existsSync(outPath);
+        const started = performance.now();
+        const clip = await clipYouTubeAudio({ url, from, to, outPath, loudness, trimSilence: flags["trim-silence"] !== undefined });
+        const src = `assets/youtube/${clipName}.wav`;
+        const sources = await recordSource(loaded.dir, {
+          file: src,
+          url: clip.info.url,
+          id: clip.info.id,
+          title: clip.info.title,
+          channel: clip.info.channel,
+          license: clip.info.license,
+          section: { from, to },
+          downloadedAt: new Date().toISOString(),
+        });
+        const duration = Number(clip.output.duration.toFixed(3));
+        return {
+          project: loaded.name,
+          src,
+          path: outPath,
+          replaced: replaced || undefined,
+          audioOnly: true,
+          duration,
+          loudness: clip.loudness,
+          source: { ...clip.info, section: { from, to } },
+          sources,
+          downloadSeconds: Number(clip.downloadSeconds.toFixed(1)),
+          seconds: Number(((performance.now() - started) / 1000).toFixed(1)),
+          warnings: clip.warnings.length ? clip.warnings : undefined,
+          rights: RIGHTS_NOTICE,
+          next: `add an audio track: { "id": "${clipName}", "src": "${src}", "start": 0, "volume": 0.7 } (sound effects: no "duck")`,
+        };
+      }
       const outPath = join(loaded.dir, "assets", "youtube", `${clipName}.mp4`);
       const replaced = existsSync(outPath);
 

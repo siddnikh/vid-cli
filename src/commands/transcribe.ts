@@ -12,6 +12,19 @@ import { resolveAsset, VidError } from "../lib/utils";
 
 const str = (v: string | true | undefined) => (typeof v === "string" ? v : undefined);
 
+function unsure(t: Transcript) {
+  const low = t.words.filter((w) => w.confidence !== undefined && w.confidence < 0.5);
+  if (!low.length) return {};
+  const share = low.length / Math.max(1, t.words.length);
+  const small = /tiny|base/.test(t.model ?? "");
+  return {
+    unsureWords: low.slice(0, 12).map((w) => ({ at: w.start, text: w.text, confidence: Number(w.confidence!.toFixed(2)) })),
+    ...(share > 0.04 && small
+      ? { hint: `${Math.round(share * 100)}% of words are uncertain: for captions people will read, run "vid setup whisper --model medium.en" once, then "vid transcribe <project> --model medium.en --force"` }
+      : { hint: 'check unsureWords against the audio; fix misheard ones with the captions "replace" field' }),
+  };
+}
+
 function summary(t: Transcript, file: string, project: string) {
   return {
     provider: t.provider,
@@ -23,6 +36,7 @@ function summary(t: Transcript, file: string, project: string) {
     speed: `${(t.duration / Math.max(0.01, t.seconds)).toFixed(1)}x realtime`,
     file,
     preview: t.text.length > 200 ? `${t.text.slice(0, 200)}...` : t.text,
+    ...unsure(t),
     next: `word times are in source seconds of the recording; use them for a captions layer, or run "vid cuts ${project}" to propose clips`,
   };
 }

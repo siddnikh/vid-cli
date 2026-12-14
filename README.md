@@ -1,66 +1,63 @@
 # vid
 
-**An agent-first green screen video editor.** Your agent edits one `project.json` and runs `vid` commands that answer in JSON.
+**Open source video editor for AI agents.** An alternative to CapCut and Descript that Claude Code, Codex or any MCP client drives through one JSON file: green screen recording in, finished vertical (1080x1920) or horizontal (1920x1080) video out.
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/siddnikh/vid-cli/blob/main/LICENSE)
-[![npm](https://img.shields.io/npm/v/@siddnikh/vid.svg)](https://www.npmjs.com/package/@siddnikh/vid)
 [![CI](https://github.com/siddnikh/vid-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/siddnikh/vid-cli/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/@siddnikh/vid.svg)](https://www.npmjs.com/package/@siddnikh/vid)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![macOS](https://img.shields.io/badge/platform-macOS-lightgrey.svg)
 
-You record yourself in front of a green screen, hand the file to a coding agent (Claude Code, Codex, Cursor or any MCP client) and describe the video you want. The agent keys out the screen, places backgrounds, pictures, text, captions, music and sound effects around you, checks frames of its own edit, and renders a vertical (1080x1920) or horizontal (1920x1080) video. There is no timeline and no editing app: every edit is a change to a JSON file, and every command prints one JSON object with a `hint` or `next` field telling the agent what to do next.
+You record yourself in front of a green screen, hand the file to your coding agent and describe the video you want. The agent keys out the screen, cuts the pauses, cleans your voice, and places backgrounds, pictures, memes, text, captions, music and sound effects around you. It looks at frames of its own edit, checks the audio mix, and renders. There is no timeline and no editing app: every edit is a change to `project.json`, and every command answers with one JSON object that tells the agent what to do next.
 
-## Built on top of
+```console
+$ vid audio launch-h
+{"ok":true,"voice":{"integratedLufs":-13.7,"truePeakDb":-1.9,"speakingSeconds":46.5},"music":{"belowVoiceDb":24.8,"duckDepthDb":13.3},"warnings":[]}
+```
 
-| Software | Used for |
-|---|---|
-| [ffmpeg](https://ffmpeg.org) | Decoding, chroma keying (`chromakey`, `despill`), compositing, audio mixing and ducking, silence detection, encoding |
-| [Bun](https://bun.sh) | Runtime, package manager, process spawning and file I/O |
-| [TypeScript](https://www.typescriptlang.org) | The whole codebase, in strict mode |
-| [zod](https://zod.dev) | The `project.json` schema, validation errors, and the exported JSON Schema |
-| [@napi-rs/canvas](https://github.com/Brooooooklyn/canvas) | Drawing text and captions into transparent PNGs (word wrapping, outlines, rounded boxes) |
-| [whisper.cpp](https://github.com/ggml-org/whisper.cpp) | Optional local speech-to-text with word timestamps |
-| [yt-dlp](https://github.com/yt-dlp/yt-dlp) | Optional, for `vid youtube` search and clip downloads |
-| [Model Context Protocol SDK](https://github.com/modelcontextprotocol/typescript-sdk) | The `vid mcp` server |
+**Same edit, with and without vid** (Claude Code, headless, same clip and instructions): 3.3 minutes instead of 9.3, 40% fewer output tokens, $1.16 instead of $1.46. [Method and traces](benchmarks/README.md).
 
-Optional cloud providers, used only when you add their API key and choose them:
+![Benchmark: time, output tokens, cost and peak memory, Claude Code alone vs with vid](benchmarks/benchmark.svg)
 
-| Provider | Used for |
-|---|---|
-| [Groq](https://groq.com) | Transcription (hosted Whisper) |
-| [OpenAI](https://platform.openai.com) | Transcription |
-| [Deepgram](https://deepgram.com) | Transcription |
-| [AssemblyAI](https://www.assemblyai.com) | Transcription |
-| [ElevenLabs](https://elevenlabs.io) | Transcription and voice cleanup |
-| [Pexels](https://www.pexels.com/api/) | Stock photos and videos |
-| [Pixabay](https://pixabay.com/api/docs/) | Stock photos and videos |
-| [GIPHY](https://developers.giphy.com) | Animated stickers (transparent) and GIFs |
+## Try it
 
-## Samples of videos and features
+```sh
+brew install ffmpeg                      # plus Bun 1.3+ from https://bun.sh
+git clone https://github.com/siddnikh/vid-cli.git && cd vid-cli && bun install && bun link
+vid doctor
+```
 
-<!-- TODO: add the launch video (docs/launch-video/script.md) as docs/media/launch.mp4 with a poster image, and two or three sample clips. -->
+Then tell your agent: *"Read AGENTS.md in vid-cli, then edit ~/Desktop/take1.mov into a vertical short with captions."* Full install options, MCP setup and the step-by-step loop are [below](#easy-installation).
 
-| Sample | File |
-|---|---|
-| Launch video, edited end to end by an agent with vid | `docs/media/launch.mp4` (coming with the release) |
-| Vertical short with captions and free-space pictures | `docs/media/sample-vertical.mp4` (coming with the release) |
-| Horizontal video with b-roll and ducked music | `docs/media/sample-horizontal.mp4` (coming with the release) |
-
-### Features
+## Features
 
 - **Green screen keying** with automatic screen colour detection, matte clipping, despill, edge choke and crop, cached per recording and setting.
 - **Key check images**: `vid keytest` renders the original, the cutout over magenta and the matte side by side, so an agent can see the key.
 - **Subject analysis**: where the person sits on the canvas, where the head is, and free regions with ready-to-paste boxes for pictures and text.
 - **Layers**: colour, image, video (b-roll, looping backgrounds), keyed subject with a cut list, text, and captions, each with box, fit, align, opacity, start/end and fades.
-- **Captions** from word timestamps in four styles: `pop`, `karaoke`, `clean` and `boxed`.
+- **Captions** from word timestamps in four styles: `pop`, `karaoke`, `clean` and `boxed`, with optional glow and shadow.
+- **Text that looks finished by default**: presets (`title`, `lower-third`, `callout`, `label`, `quote`, `neon`, `kinetic` and more), glow, drop shadow, highlighted words, ten in and out animations (`pop`, `slide-*`, `typewriter`, `wipe`, `blur-in`...), and fonts by name (`vid fonts`). Animations render only their moving frames, so a 5 s title costs 19 images, not 150.
+- **Follow camera**: put a landscape recording in a vertical video (or the person in a side panel) and a smoothed virtual camera keeps their head in frame, with a dead zone and eased pans.
+- **16:9 to 9:16 reframing** for ordinary footage: `vid reframe` tracks faces (OpenCV YuNet, on the CPU), resets the camera at every scene cut, and has `center`, `blur` (podcast style) and `split` (two people stacked) modes.
+- **Memes**: a library of 75 meme formats, reactions and sounds with what each one means and when it lands. `vid meme find "<the joke>"` picks the reference, and `vid meme add --word "<punchline>"` drops the original meme into the timeline right after that word. The `meme-editor` skill teaches agents the timing and the rules.
 - **Transcription** with word timestamps: local whisper.cpp, Groq, OpenAI, Deepgram, AssemblyAI, ElevenLabs, or your own command.
 - **Automatic pause cuts and retake detection**: `vid cuts` proposes subject clips from the transcript and silence detection, flags repeated takes, and writes them with `--apply`.
-- **Voice cleanup**: noise reduction, compression and loudness normalisation, locally with ffmpeg or with ElevenLabs.
+- **Voice cleanup and repair**: noise reduction, compression and loudness normalisation, locally with ffmpeg or with ElevenLabs. Optional repairs: `--echo` removes room reverb (local DeepFilterNet through uv, or a built-in spectral dereverb without Python), `--denoise neural`, `--declick`, `--declip`, and `--voice warm|clear|broadcast` EQ presets. Timing stays within 0.25 ms of the recording, and the report gives the noise floor, loudness and reverb tail before and after.
+- **Audio effects**: `effects` on audio tracks and on the subject's voice: echo, reverb (small room or hall), pitch, speed, three-band EQ, lowpass and highpass (telephone or muffled sound), and bitcrush.
 - **Stock media** from Pexels and Pixabay, downloaded into the project.
 - **GIPHY stickers and GIFs**: search and download; stickers keep their transparency over the video.
 - **YouTube clips**: search, and cut a section into the project's assets.
-- **Audio mixing**: the subject's voice, music and sound effects with volume, fades, looping, and automatic ducking of music under speech.
+- **Audio mixing**: the subject's voice, music and sound effects with volume, fades, looping, and automatic ducking of music under speech. `vid audio` checks the mix in about a second (voice loudness, how far the music sits under the voice, how deep it ducks) so agents don't measure it by hand.
 - **Snapshots, previews and renders**: PNG frames for the agent to inspect, fast half-resolution previews, full renders, and `--from/--to` for one section.
 - **MCP server**: `vid mcp` exposes every command as a tool; snapshots and key checks come back as images.
 - **JSON-first CLI**: one JSON object per command, `{"ok": false, "error", "hint"}` on failure, and a JSON Schema for `project.json`.
+
+## Speed
+
+### Benchmark details
+
+Claude Code, headless, gets the same green screen clip and the same instructions (key, cut pauses, captions, timed logo, ducked music), once with only ffmpeg and once with vid. Every run of both produced a correct video; with vid 0.2.0 it took **3.3 minutes instead of 9.3**, wrote **40% fewer tokens**, cost **$1.16 instead of $1.46**, and its captions were about three times larger. Method, traces, caveats and the harness to rerun it: [benchmarks/](benchmarks/README.md).
+
+![Frames from a plain run (top) and a vid run (bottom) of the benchmark: same captions, vid's are larger and highlighted](benchmarks/frames.png)
 
 ### Measured speed
 
@@ -203,6 +200,32 @@ Add to `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project):
 
 The server registers one tool per command (`vid_new`, `vid_keytest`, `vid_snapshot`, `vid_render`, ...), plus `vid_get_project` and `vid_write_project`. `vid_write_project` validates the new JSON and restores the previous file if it is invalid. `vid_keytest` and `vid_snapshot` return their PNGs as image content, so the client model can see the frames. Long renders may exceed a client's tool timeout; use `from`/`to` previews for iteration.
 
+## Built on top of
+
+| Software | Used for |
+|---|---|
+| [ffmpeg](https://ffmpeg.org) | Decoding, chroma keying (`chromakey`, `despill`), compositing, audio mixing and ducking, silence detection, encoding |
+| [Bun](https://bun.sh) | Runtime, package manager, process spawning and file I/O |
+| [TypeScript](https://www.typescriptlang.org) | The whole codebase, in strict mode |
+| [zod](https://zod.dev) | The `project.json` schema, validation errors, and the exported JSON Schema |
+| [@napi-rs/canvas](https://github.com/Brooooooklyn/canvas) | Drawing text and captions into transparent PNGs (word wrapping, outlines, rounded boxes) |
+| [whisper.cpp](https://github.com/ggml-org/whisper.cpp) | Optional local speech-to-text with word timestamps |
+| [yt-dlp](https://github.com/yt-dlp/yt-dlp) | Optional, for `vid youtube` search and clip downloads |
+| [Model Context Protocol SDK](https://github.com/modelcontextprotocol/typescript-sdk) | The `vid mcp` server |
+
+Optional cloud providers, used only when you add their API key and choose them:
+
+| Provider | Used for |
+|---|---|
+| [Groq](https://groq.com) | Transcription (hosted Whisper) |
+| [OpenAI](https://platform.openai.com) | Transcription |
+| [Deepgram](https://deepgram.com) | Transcription |
+| [AssemblyAI](https://www.assemblyai.com) | Transcription |
+| [ElevenLabs](https://elevenlabs.io) | Transcription and voice cleanup |
+| [Pexels](https://www.pexels.com/api/) | Stock photos and videos |
+| [Pixabay](https://pixabay.com/api/docs/) | Stock photos and videos |
+| [GIPHY](https://developers.giphy.com) | Animated stickers (transparent) and GIFs |
+
 ## Add-ons and modifications
 
 ### API keys
@@ -327,7 +350,7 @@ The returned object is printed as `{"ok": true, ...}`; throw `VidError(message, 
 | `vid setup` | Report installed tools, models and which provider keys are set |
 | `vid setup whisper [--model]` | Build whisper.cpp and download a model for local transcription |
 | `vid cuts <project> [--layer] [--min-pause 0.35] [--pad 0.08] [--noise -35] [--apply]` | Propose or apply clips that cut pauses and retakes |
-| `vid clean-audio <project> [--layer] [--provider local\|elevenlabs] [--strength light\|medium\|strong] [--target -14]` | Clean up the voice |
+| `vid clean-audio <project> [--layer] [--provider local\|elevenlabs] [--strength light\|medium\|strong] [--target -14] [--echo light\|medium\|strong] [--denoise fft\|neural] [--declick] [--declip [force]] [--voice warm\|clear\|broadcast] [--engine auto\|deepfilter\|builtin]` | Clean up and repair the voice |
 | `vid stock <project> "<query>" [--type photo\|video] [--provider pexels\|pixabay] [--orientation] [--count] [--download 1,3]` | Search and download stock media |
 | `vid giphy <project> "<query>" [--type stickers\|gifs] [--rating] [--count] [--download 1,3]` | Search and download GIPHY stickers or GIFs |
 | `vid youtube search "<query>" [--count]` | Search YouTube |

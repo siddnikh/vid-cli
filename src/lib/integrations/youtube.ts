@@ -1,6 +1,7 @@
 import { existsSync, mkdtempSync, readdirSync, renameSync, rmSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
+import { measureLoudness } from "../audio-clean";
 import { getEnv } from "../config";
 import { ffmpeg, probe } from "../ffmpeg";
 import { ensureDir, run, VidError } from "../utils";
@@ -72,18 +73,26 @@ export async function clipYouTube(o: ClipOptions) {
   try {
     const h = o.maxHeight;
     const started = performance.now();
-    const res = await run([
-      bin,
-      "--no-playlist", "--no-progress", "--no-simulate", "--quiet",
-      "--print", "after_move:%()j",
-      "-f", `bv*[height<=${h}][vcodec^=avc1]+ba[ext=m4a]/bv*[height<=${h}]+ba/b[height<=${h}]/b`,
-      "--merge-output-format", "mp4",
-      "--download-sections", `*${o.from}-${o.to}`,
-      "--force-keyframes-at-cuts",
-      ...(ffmpegPath ? ["--ffmpeg-location", ffmpegPath] : []),
-      "-o", join(work, "clip.%(ext)s"),
-      o.url,
-    ]);
+    const download = () =>
+      run([
+        bin,
+        "--no-playlist", "--no-progress", "--no-simulate", "--quiet",
+        "--retries", "5", "--fragment-retries", "5",
+        "--print", "after_move:%()j",
+        "-f", `bv*[height<=${h}][vcodec^=avc1]+ba[ext=m4a]/bv*[height<=${h}]+ba/b[height<=${h}]/b`,
+        "--merge-output-format", "mp4",
+        "--download-sections", `*${o.from}-${o.to}`,
+        "--force-keyframes-at-cuts",
+        ...(ffmpegPath ? ["--ffmpeg-location", ffmpegPath] : []),
+        "-o", join(work, "clip.%(ext)s"),
+        o.url,
+      ]);
+    let res = await download();
+    if (res.code !== 0) {
+      // YouTube sometimes refuses a stream mid-download; a fresh attempt usually gets a working URL
+      for (const f of readdirSync(work)) rmSync(join(work, f), { force: true });
+      res = await download();
+    }
     if (res.code !== 0) throw ytDlpError(res.stderr);
     const line = res.stdout.toString().split("\n").reverse().find((l) => l.trim().startsWith("{"));
     const info = line ? JSON.parse(line) : {};
@@ -122,6 +131,101 @@ export async function clipYouTube(o: ClipOptions) {
       output: out,
       downloadSeconds,
       warnings: warningsOf(res.stderr),
+    };
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+}
+
+export type AudioClipOptions = {
+  url: string;
+  from: number;
+  to: number;
+  outPath: string;
+  loudness?: number;
+  trimSilence?: boolean;
+};
+
+export async function clipYouTubeAudio(o: AudioClipOptions) {
+  const bin = ytDlpBin();
+  const ffmpegPath = Bun.which("ffmpeg");
+  const work = mkdtempSync(join(tmpdir(), "vid-yt-audio-"));
+  const length = o.to - o.from;
+  try {
+    const started = performance.now();
+    // Leading silence is trimmed for sound effects, so fetch a little extra to still fill the requested length.
+    const fetchTo = o.trimSilence ? o.to + Math.min(2, length) : o.to;
+    const res = await run([
+      bin,
+      "--no-playlist", "--no-progress", "--no-simulate", "--quiet",
+      "--print", "after_move:%()j",
+      "-f", "ba[ext=m4a]/ba/b",
+      "--download-sections", `*${o.from}-${fetchTo}`,
+      ...(ffmpegPath ? ["--ffmpeg-location", ffmpegPath] : []),
+      "-o", join(work, "clip.%(ext)s"),
+      o.url,
+    ]);
+    if (res.code !== 0) throw ytDlpError(res.stderr);
+    const line = res.stdout.toString().split("\n").reverse().find((l) => l.trim().startsWith("{"));
+    const info = line ? JSON.parse(line) : {};
+    const downloaded = readdirSync(work).find((f) => f.startsWith("clip.") && !f.endsWith(".part"));
+    if (!downloaded) throw new VidError("yt-dlp finished but produced no file", "retry; update yt-dlp if it keeps happening");
+    if (typeof info.duration === "number" && o.from >= info.duration)
+      throw new VidError(`--from ${o.from}s is past the end of the video (${info.duration}s)`, "pick a section inside the video");
+    const downloadSeconds = (performance.now() - started) / 1000;
+
+    const trimmed = join(work, "trimmed.wav");
+    const fade = Math.min(0.03, length / 4);
+    await ffmpeg([
+      "-i", join(work, downloaded),
+      "-map", "0:a:0", "-vn",
+      "-af", [
+        ...(o.trimSilence ? ["silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.01"] : []),
+        `atrim=0:${length.toFixed(3)}`, "asetpts=PTS-STARTPTS",
+        "afade=t=in:d=0.005", `afade=t=out:st=${Math.max(0, length - fade).toFixed(3)}:d=${fade.toFixed(3)}`,
+      ].join(","),
+      "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le",
+      trimmed,
+    ]);
+    const before = await measureLoudness(trimmed);
+    let gainDb: number | undefined;
+    let final = trimmed;
+    if (o.loudness !== undefined && before.integratedLufs !== null && Number.isFinite(before.integratedLufs) && before.integratedLufs > -70) {
+      gainDb = Number((o.loudness - before.integratedLufs).toFixed(2));
+      final = join(work, "normalised.wav");
+      await ffmpeg([
+        "-i", trimmed,
+        "-af", `volume=${gainDb}dB,alimiter=limit=0.89:attack=1:release=20:level=false`,
+        "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le",
+        final,
+      ]);
+    }
+    ensureDir(join(o.outPath, ".."));
+    renameSync(final, o.outPath);
+    const out = await probe(o.outPath);
+    const after = o.loudness !== undefined ? await measureLoudness(o.outPath) : before;
+    const warnings = warningsOf(res.stderr);
+    if (o.loudness !== undefined && gainDb === undefined) warnings.push("the section is silent or too short to measure; loudness was left unchanged");
+    if (out.duration < length - 0.05) warnings.push(`the sound is ${out.duration.toFixed(2)}s, shorter than the ${length}s asked for (the video or the sound ends sooner)`);
+    return {
+      info: {
+        id: info.id as string | undefined,
+        title: info.title as string | undefined,
+        channel: (info.channel ?? info.uploader) as string | undefined,
+        url: (info.webpage_url ?? o.url) as string,
+        videoDuration: typeof info.duration === "number" ? info.duration : undefined,
+        license: info.license as string | undefined,
+      },
+      output: out,
+      loudness: {
+        target: o.loudness,
+        measuredBefore: before.integratedLufs,
+        integratedLufs: after.integratedLufs,
+        truePeakDb: after.truePeakDb,
+        gainDb,
+      },
+      downloadSeconds,
+      warnings,
     };
   } finally {
     rmSync(work, { recursive: true, force: true });
