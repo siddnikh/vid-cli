@@ -41,6 +41,8 @@ A good edit starts from what the person wants, not from what the tools can do. U
 | Cut | `vid cuts <name>`, then `--apply` | Removes silent pauses. Read `possibleRetakes` and `untranscribedSound`; delete flubbed earlier takes by editing `clips`. |
 | Build | edit `project.json`, then `vid validate <name>` | Validate after every edit. |
 | Look | `vid snapshot <name> --at a,b,c` | Open every PNG, at each moment where something appears or changes. |
+| Music | `vid music add <name> <song file\|url>` (plus `--from`, `--drop-at`, `--replace`) | Imports the song, sets its volume about 21 dB under the voice, ducks, fades, loops only if short, then returns the `vid audio` check. Don't hand-write music tracks. Guide: `docs/agents/music.md`. |
+| Sound effects | `vid sfx find "<moment>"`, then `vid sfx add <name> <id> --word "<word>"` | 122 original sounds made on this Mac: UI, whooshes, impacts, risers, stingers, glitch, cartoon, ambience beds, 0.05 to 30 s. `--at` is when the sound lands: whooshes peak on it, risers end on it. Guide: `docs/agents/sfx.md`. |
 | Hear | `vid audio <name>` | Checks the mix in about a second: voice loudness, how far music sits under the voice, how deep it ducks. Fix every warning. Don't measure audio by hand. |
 | Preview | `vid preview <name>` (or `--from/--to`) | Fast, half resolution. |
 | Final | `vid render <name>` | Report the output path, duration and render time. |
@@ -96,6 +98,10 @@ Text: start from a `preset` (`title`, `subtitle`, `lower-third`, `callout`, `lab
 Follow camera: a landscape recording in a vertical video, or the person in a side box of a horizontal one, gets `"fit": "cover", "follow": {"smooth": 0.6}` on the subject: a virtual camera pans to keep their head in the box, with a dead zone and eased moves.
 
 Ordinary footage (podcasts, interviews, screen recordings) in the wrong aspect: `vid reframe <project> <file> --to vertical --mode track|center|blur|split` writes a reframed clip that tracks faces. Guide: `docs/agents/reframe.md`.
+
+Music: `vid music add` sets the level for you; `vid music drop <name> --at <t>` lands the song's drop on a moment. Only songs the person owns or has a licence for.
+
+Sound effects: `vid sfx find "<what happens on screen>"` ranks the library; `vid sfx add` appends the track, never ducked, and validates. Files live in `@lib/sfx/<category>/<id>.wav`; `vid sfx install` writes them all (about 73 MB). They are original, so no credit is needed.
 
 Memes: put recognisable existing memes, reaction clips and meme sounds on the beat they reference: `vid meme find "<the joke>"`, then `vid meme add`. The `meme-editor` skill and `docs/agents/memes.md` hold the method and the rules.
 
@@ -171,6 +177,8 @@ Keying is cached per recording and setting, so only `key` changes trigger a re-k
 | `stock` | none | `pexels`, `pixabay` (free keys) |
 | `giphy` | none | GIPHY (free key) |
 | `youtube` | yt-dlp, no key | |
+| `sfx` | local, generated on this Mac, no key | |
+| `music` | local files; direct links and YouTube download the song | |
 
 - Use local providers unless the person chose a cloud one. Ask before the first paid call in a session.
 - Never print, log or echo API keys. Ask the person to put them in `~/.config/vid/.env`.

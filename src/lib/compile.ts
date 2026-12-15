@@ -202,25 +202,34 @@ export async function compile(loaded: Loaded, quality: Quality, output: Output) 
   const ducked: string[] = [];
   // Unducked, unlooped tracks are sound effects: the stems check measures music without them.
   const effectsOnly = new Set<string>();
-  project.audio.forEach((a, i) => {
+  for (const [i, a] of project.audio.entries()) {
     const path = resolveAsset(dir, a.src);
     const end = Math.min(duration, a.end ?? duration);
     const len = Math.max(0.01, end - a.start);
-    const loop = a.loop ? ["-stream_loop", "-1"] : [];
-    const idx = addInput([...loop, "-ss", n(a.in), "-t", n(len * speedFactor(a.effects)), "-i", path]);
+    const need = len * speedFactor(a.effects);
+    // -stream_loop repeats from the start of the file, so a looped track with an `in` would replay the skipped
+    // intro on every repeat. Instead seek once and loop the part after `in` with aloop.
+    const loopFromIn = a.loop && a.in > 0;
+    const rest = loopFromIn ? (await probeCached(path)).duration - a.in : 0;
+    const idx = loopFromIn
+      ? addInput(["-ss", n(a.in), "-i", path])
+      : addInput([...(a.loop ? ["-stream_loop", "-1"] : []), "-ss", n(a.in), "-t", n(need), "-i", path]);
+    const head = loopFromIn && rest > 0.01
+      ? [`aloop=loop=-1:size=${Math.round(rest * 48000)}`, `atrim=end=${n(need)}`, "asetpts=N/SR/TB"]
+      : [];
     const fades = [
       a.fadeIn > 0 ? `afade=t=in:d=${n(a.fadeIn)}` : "",
       a.fadeOut > 0 ? `afade=t=out:st=${n(Math.max(0, len - a.fadeOut))}:d=${n(a.fadeOut)}` : "",
     ].filter(Boolean);
     const tail = [`volume=${n(a.volume)}`, ...fades, `adelay=${Math.round(a.start * 1000)}:all=1`];
     if (a.effects?.length) {
-      agraph.push(`[${idx}:a]aresample=48000,aformat=channel_layouts=stereo[mfx${i}]`);
+      agraph.push([`[${idx}:a]aresample=48000`, "aformat=channel_layouts=stereo", ...head].join(",") + `[mfx${i}]`);
       const fx = effectsGraph(a.effects, `mfx${i}`, `mfx${i}`, (l) => agraph.push(l));
       agraph.push(`[${fx}]atrim=end=${n(len)},${tail.join(",")}[m${i}]`);
-    } else agraph.push([`[${idx}:a]aresample=48000`, "aformat=channel_layouts=stereo", ...tail].join(",") + `[m${i}]`);
+    } else agraph.push([`[${idx}:a]aresample=48000`, "aformat=channel_layouts=stereo", ...head, ...tail].join(",") + `[m${i}]`);
     (a.duck ? ducked : music).push(`m${i}`);
     if (!a.duck && !a.loop) effectsOnly.add(`m${i}`);
-  });
+  }
 
   const voiceLabels = voices.map((v, i) => {
     agraph.push(`[${v}]aresample=48000,aformat=channel_layouts=stereo[vn${i}]`);

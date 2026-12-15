@@ -1,107 +1,80 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="920" height="816" viewBox="0 0 920 816" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="614" viewBox="0 0 860 614" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
 <style>
-    .bg{fill:#ffffff}.t1{fill:#191919}.t2{fill:#666666}.grid{stroke:#e6e6e6}.dot{fill:#191919;fill-opacity:.55}
-    .s0{fill:#f47230}.s1{fill:#00b894}.s2{fill:#257de0}
-    @media (prefers-color-scheme: dark){.bg{fill:#191919}.t1{fill:#efefef}.t2{fill:#9c9c9c}.grid{stroke:#333333}.dot{fill:#efefef;fill-opacity:.6}
-    .s0{fill:#e76624}.s1{fill:#00a888}.s2{fill:#338ced}}
+    .bg{fill:#ffffff}.t1{fill:#191919}.t2{fill:#666666}.grid{stroke:#e6e6e6}.dot{fill:#191919;fill-opacity:.55}.win{fill:#1a6fd0}
+    .s0{fill:#8a8a8a}.s1{fill:#257de0}
+    @media (prefers-color-scheme: dark){.bg{fill:#191919}.t1{fill:#efefef}.t2{fill:#9c9c9c}.grid{stroke:#333333}.dot{fill:#efefef;fill-opacity:.6}.win{fill:#5aa2f2}
+    .s0{fill:#7a7a7a}.s1{fill:#338ced}}
   </style>
-<rect class="bg" width="920" height="816" rx="12"/>
-<text class="t1" x="32" y="42" font-size="22" font-weight="650">Same edit, same model: with and without vid</text>
-<text class="t2" x="32" y="68" font-size="14">Bars: averages (4, 4, 3 runs). Dots: individual runs. Shorter is better in every panel.</text>
-<text class="t1" x="32" y="112" font-size="15" font-weight="600">Time to finished video</text>
-<text class="t2" x="32" y="144" font-size="13">Claude Code alone</text>
-<line class="grid" x1="190" x2="190" y1="122" y2="156" stroke-width="1"/>
-<path class="s0" d="M190,126 h232.1816592932438 a4,4 0 0 1 4,4 v18 a4,4 0 0 1 -4,4 h-232.1816592932438 z"><title>Claude Code alone: 9.3 min average (20.3 min, 7.1 min, 3.8 min, 5.8 min)</title></path>
-<circle class="dot" cx="708.5185185185185" cy="139" r="4"/>
-<circle class="dot" cx="370.54265965129474" cy="139" r="4"/>
-<circle class="dot" cx="287.66295871490036" cy="139" r="4"/>
-<circle class="dot" cx="338.00250028826133" cy="139" r="4"/>
-<text class="t1" x="720.5185185185185" y="144" font-size="14" font-weight="600">9.3 min</text>
-<text class="t2" x="32" y="184" font-size="13">+ vid 0.1.0</text>
-<line class="grid" x1="190" x2="190" y1="162" y2="196" stroke-width="1"/>
-<path class="s1" d="M190,166 h158.56273478131584 a4,4 0 0 1 4,4 v18 a4,4 0 0 1 -4,4 h-158.56273478131584 z"><title>+ vid 0.1.0: 6.4 min average (5.0 min, 8.8 min, 6.0 min, 5.6 min)</title></path>
-<circle class="dot" cx="317.35691614931335" cy="179" r="4"/>
-<circle class="dot" cx="415.40220049641647" cy="179" r="4"/>
-<circle class="dot" cx="343.5674622681013" cy="179" r="4"/>
-<circle class="dot" cx="333.92436021143214" cy="179" r="4"/>
-<text class="t1" x="427.40220049641647" y="184" font-size="14" font-weight="600">6.4 min</text>
-<text class="t2" x="32" y="224" font-size="13">+ vid 0.2.0</text>
-<line class="grid" x1="190" x2="190" y1="202" y2="236" stroke-width="1"/>
-<path class="s2" d="M190,206 h79.57355115779933 a4,4 0 0 1 4,4 v18 a4,4 0 0 1 -4,4 h-79.57355115779933 z"><title>+ vid 0.2.0: 3.3 min average (2.2 min, 2.4 min, 5.2 min)</title></path>
-<circle class="dot" cx="247.26388357881066" cy="219" r="4"/>
-<circle class="dot" cx="251.2995430298396" cy="219" r="4"/>
-<circle class="dot" cx="322.15722686474777" cy="219" r="4"/>
-<text class="t1" x="334.15722686474777" y="224" font-size="14" font-weight="600">3.3 min</text>
-<text class="t1" x="32" y="284" font-size="15" font-weight="600">Output tokens written</text>
-<text class="t2" x="32" y="316" font-size="13">Claude Code alone</text>
-<line class="grid" x1="190" x2="190" y1="294" y2="328" stroke-width="1"/>
-<path class="s0" d="M190,298 h414.7690971599759 a4,4 0 0 1 4,4 v18 a4,4 0 0 1 -4,4 h-414.7690971599759 z"><title>Claude Code alone: 15.0k average (18.6k, 16.3k, 11.2k, 13.9k)</title></path>
-<circle class="dot" cx="708.5185185185185" cy="311" r="4"/>
-<circle class="dot" cx="644.8819013700158" cy="311" r="4"/>
-<circle class="dot" cx="503.58184041845436" cy="311" r="4"/>
-<circle class="dot" cx="578.094128332915" cy="311" r="4"/>
-<text class="t1" x="720.5185185185185" y="316" font-size="14" font-weight="600">15.0k</text>
-<text class="t2" x="32" y="356" font-size="13">+ vid 0.1.0</text>
-<line class="grid" x1="190" x2="190" y1="334" y2="368" stroke-width="1"/>
-<path class="s1" d="M190,338 h339.14832741744647 a4,4 0 0 1 4,4 v18 a4,4 0 0 1 -4,4 h-339.14832741744647 z"><title>+ vid 0.1.0: 12.3k average (9.7k, 11.9k, 17.0k, 10.6k)</title></path>
-<circle class="dot" cx="461.2503834371104" cy="351" r="4"/>
-<circle class="dot" cx="522.070480720583" cy="351" r="4"/>
-<circle class="dot" cx="663.5936323545229" cy="351" r="4"/>
-<circle class="dot" cx="485.6788131575697" cy="351" r="4"/>
-<text class="t1" x="675.5936323545229" y="356" font-size="14" font-weight="600">12.3k</text>
-<text class="t2" x="32" y="396" font-size="13">+ vid 0.2.0</text>
-<line class="grid" x1="190" x2="190" y1="374" y2="408" stroke-width="1"/>
-<path class="s2" d="M190,378 h246.40070007980808 a4,4 0 0 1 4,4 v18 a4,4 0 0 1 -4,4 h-246.40070007980808 z"><title>+ vid 0.2.0: 9.0k average (6.0k, 6.0k, 14.9k)</title></path>
-<circle class="dot" cx="357.40167078986053" cy="391" r="4"/>
-<circle class="dot" cx="357.40167078986053" cy="391" r="4"/>
-<circle class="dot" cx="606.398758659703" cy="391" r="4"/>
-<text class="t1" x="618.398758659703" y="396" font-size="14" font-weight="600">9.0k</text>
-<text class="t1" x="32" y="456" font-size="15" font-weight="600">API cost per video</text>
-<text class="t2" x="32" y="488" font-size="13">Claude Code alone</text>
-<line class="grid" x1="190" x2="190" y1="466" y2="500" stroke-width="1"/>
-<path class="s0" d="M190,470 h340.69696969696963 a4,4 0 0 1 4,4 v18 a4,4 0 0 1 -4,4 h-340.69696969696963 z"><title>Claude Code alone: $1.46 average ($2.20, $1.11, $1.14, $1.40)</title></path>
-<circle class="dot" cx="708.5185185185185" cy="483" r="4"/>
-<circle class="dot" cx="451.6161616161616" cy="483" r="4"/>
-<circle class="dot" cx="458.6868686868686" cy="483" r="4"/>
-<circle class="dot" cx="519.9663299663299" cy="483" r="4"/>
-<text class="t1" x="720.5185185185185" y="488" font-size="14" font-weight="600">$1.46</text>
-<text class="t2" x="32" y="528" font-size="13">+ vid 0.1.0</text>
-<line class="grid" x1="190" x2="190" y1="506" y2="540" stroke-width="1"/>
-<path class="s1" d="M190,510 h394.31649831649827 a4,4 0 0 1 4,4 v18 a4,4 0 0 1 -4,4 h-394.31649831649827 z"><title>+ vid 0.1.0: $1.69 average ($1.04, $2.07, $2.00, $1.65)</title></path>
-<circle class="dot" cx="435.1178451178451" cy="523" r="4"/>
-<circle class="dot" cx="677.8787878787878" cy="523" r="4"/>
-<circle class="dot" cx="661.3804713804714" cy="523" r="4"/>
-<circle class="dot" cx="578.8888888888888" cy="523" r="4"/>
-<text class="t1" x="689.8787878787878" y="528" font-size="14" font-weight="600">$1.69</text>
-<text class="t2" x="32" y="568" font-size="13">+ vid 0.2.0</text>
-<line class="grid" x1="190" x2="190" y1="546" y2="580" stroke-width="1"/>
-<path class="s2" d="M190,550 h268.6150392817059 a4,4 0 0 1 4,4 v18 a4,4 0 0 1 -4,4 h-268.6150392817059 z"><title>+ vid 0.2.0: $1.16 average ($0.82, $0.84, $1.81)</title></path>
-<circle class="dot" cx="383.2659932659932" cy="563" r="4"/>
-<circle class="dot" cx="387.9797979797979" cy="563" r="4"/>
-<circle class="dot" cx="616.5993265993266" cy="563" r="4"/>
-<text class="t1" x="628.5993265993266" y="568" font-size="14" font-weight="600">$1.16</text>
-<text class="t1" x="32" y="628" font-size="15" font-weight="600">Peak memory of the agent</text>
-<text class="t2" x="32" y="660" font-size="13">Claude Code alone</text>
-<line class="grid" x1="190" x2="190" y1="638" y2="672" stroke-width="1"/>
-<path class="s0" d="M190,642 h328.5949320817067 a4,4 0 0 1 4,4 v18 a4,4 0 0 1 -4,4 h-328.5949320817067 z"><title>Claude Code alone: 1.59 GB average (1.73 GB, 1.67 GB, 1.36 GB, 1.58 GB)</title></path>
-<circle class="dot" cx="553.5566083256568" cy="655" r="4"/>
-<circle class="dot" cx="539.6366480969718" cy="655" r="4"/>
-<circle class="dot" cx="474.9497740930824" cy="655" r="4"/>
-<circle class="dot" cx="522.2366978111154" cy="655" r="4"/>
-<text class="t1" x="565.5566083256568" y="660" font-size="14" font-weight="600">1.59 GB</text>
-<text class="t2" x="32" y="700" font-size="13">+ vid 0.1.0</text>
-<line class="grid" x1="190" x2="190" y1="678" y2="712" stroke-width="1"/>
-<path class="s1" d="M190,682 h419.99584740682246 a4,4 0 0 1 4,4 v18 a4,4 0 0 1 -4,4 h-419.99584740682246 z"><title>+ vid 0.1.0: 2.02 GB average (1.55 GB, 1.59 GB, 2.47 GB, 2.47 GB)</title></path>
-<circle class="dot" cx="515.276717696773" cy="695" r="4"/>
-<circle class="dot" cx="524.2837507859222" cy="695" r="4"/>
-<circle class="dot" cx="708.5185185185185" cy="695" r="4"/>
-<circle class="dot" cx="707.9044026260765" cy="695" r="4"/>
-<text class="t1" x="720.5185185185185" y="700" font-size="14" font-weight="600">2.02 GB</text>
-<text class="t2" x="32" y="740" font-size="13">+ vid 0.2.0</text>
-<line class="grid" x1="190" x2="190" y1="718" y2="752" stroke-width="1"/>
-<path class="s2" d="M190,722 h289.82033698391103 a4,4 0 0 1 4,4 v18 a4,4 0 0 1 -4,4 h-289.82033698391103 z"><title>+ vid 0.2.0: 1.40 GB average (1.55 GB, 1.55 GB, 1.11 GB)</title></path>
-<circle class="dot" cx="514.662601804331" cy="735" r="4"/>
-<circle class="dot" cx="514.4578965068503" cy="735" r="4"/>
-<circle class="dot" cx="422.3405126405521" cy="735" r="4"/>
-<text class="t1" x="526.662601804331" y="740" font-size="14" font-weight="600">1.40 GB</text>
+<rect class="bg" width="860" height="614" rx="12"/>
+<text class="t1" x="32" y="44" font-size="24" font-weight="650">Claude Code editing the same video, with and without vid</text>
+<text class="t2" x="32" y="72" font-size="14">Same footage, same instructions, same model. Every run produced a correct video.</text>
+<text class="t2" x="32" y="92" font-size="14">Bars are averages (4 runs alone, 3 runs with vid); dots are single runs. Shorter bars are better.</text>
+<text class="t1" x="32" y="132" font-size="15" font-weight="600">Time until the video is done</text>
+<text class="win" x="780" y="132" font-size="18" font-weight="700" text-anchor="end">2.8x faster with vid</text>
+<text class="t2" x="32" y="164" font-size="13">Claude Code alone</text>
+<line class="grid" x1="190" x2="190" y1="142" y2="176" stroke-width="1"/>
+<path class="s0" d="M190,146 h199.88743241029005 a4,4 0 0 1 4,4 v18 a4,4 0 0 1 -4,4 h-199.88743241029005 z"><title>Claude Code alone: 9.3 min average (20.3 min, 7.1 min, 3.8 min, 5.8 min)</title></path>
+<circle class="dot" cx="637.6190476190477" cy="159" r="4"/>
+<circle class="dot" cx="345.8562143520361" cy="159" r="4"/>
+<circle class="dot" cx="274.30904395184257" cy="159" r="4"/>
+<circle class="dot" cx="317.7654237182338" cy="159" r="4"/>
+<text class="t1" x="649.6190476190477" y="164" font-size="14" font-weight="600">9.3 min</text>
+<text class="t2" x="32" y="200" font-size="13">Claude Code + vid</text>
+<line class="grid" x1="190" x2="190" y1="178" y2="212" stroke-width="1"/>
+<path class="s1" d="M190,182 h68.14614722397783 a4,4 0 0 1 4,4 v18 a4,4 0 0 1 -4,4 h-68.14614722397783 z"><title>Claude Code + vid: 3.3 min average (2.2 min, 2.4 min, 5.2 min)</title></path>
+<circle class="dot" cx="239.43392398742228" cy="195" r="4"/>
+<circle class="dot" cx="242.91776877882074" cy="195" r="4"/>
+<circle class="dot" cx="304.08674890569046" cy="195" r="4"/>
+<text class="t1" x="316.08674890569046" y="200" font-size="14" font-weight="600">3.3 min</text>
+<text class="t1" x="32" y="252" font-size="15" font-weight="600">API cost per video</text>
+<text class="win" x="780" y="252" font-size="18" font-weight="700" text-anchor="end">21% cheaper with vid</text>
+<text class="t2" x="32" y="284" font-size="13">Claude Code alone</text>
+<line class="grid" x1="190" x2="190" y1="262" y2="296" stroke-width="1"/>
+<path class="s0" d="M190,266 h293.564935064935 a4,4 0 0 1 4,4 v18 a4,4 0 0 1 -4,4 h-293.564935064935 z"><title>Claude Code alone: $1.46 average ($2.20, $1.11, $1.14, $1.40)</title></path>
+<circle class="dot" cx="637.6190476190475" cy="279" r="4"/>
+<circle class="dot" cx="415.8441558441558" cy="279" r="4"/>
+<circle class="dot" cx="421.9480519480519" cy="279" r="4"/>
+<circle class="dot" cx="474.84848484848476" cy="279" r="4"/>
+<text class="t1" x="649.6190476190475" y="284" font-size="14" font-weight="600">$1.46</text>
+<text class="t2" x="32" y="320" font-size="13">Claude Code + vid</text>
+<line class="grid" x1="190" x2="190" y1="298" y2="332" stroke-width="1"/>
+<path class="s1" d="M190,302 h231.33910533910523 a4,4 0 0 1 4,4 v18 a4,4 0 0 1 -4,4 h-231.33910533910523 z"><title>Claude Code + vid: $1.16 average ($0.82, $0.84, $1.81)</title></path>
+<circle class="dot" cx="356.8398268398268" cy="315" r="4"/>
+<circle class="dot" cx="360.9090909090909" cy="315" r="4"/>
+<circle class="dot" cx="558.2683982683982" cy="315" r="4"/>
+<text class="t1" x="570.2683982683982" y="320" font-size="14" font-weight="600">$1.16</text>
+<text class="t1" x="32" y="372" font-size="15" font-weight="600">Tokens the agent wrote</text>
+<text class="win" x="780" y="372" font-size="18" font-weight="700" text-anchor="end">40% fewer with vid</text>
+<text class="t2" x="32" y="404" font-size="13">Claude Code alone</text>
+<line class="grid" x1="190" x2="190" y1="382" y2="416" stroke-width="1"/>
+<path class="s0" d="M190,386 h357.5088328544282 a4,4 0 0 1 4,4 v18 a4,4 0 0 1 -4,4 h-357.5088328544282 z"><title>Claude Code alone: 15.0k average (18.6k, 16.3k, 11.2k, 13.9k)</title></path>
+<circle class="dot" cx="637.6190476190476" cy="399" r="4"/>
+<circle class="dot" cx="582.6837638357483" cy="399" r="4"/>
+<circle class="dot" cx="460.70432346327794" cy="399" r="4"/>
+<circle class="dot" cx="525.0281964996389" cy="399" r="4"/>
+<text class="t1" x="649.6190476190476" y="404" font-size="14" font-weight="600">15.0k</text>
+<text class="t2" x="32" y="440" font-size="13">Claude Code + vid</text>
+<line class="grid" x1="190" x2="190" y1="418" y2="452" stroke-width="1"/>
+<path class="s1" d="M190,422 h212.16223700767102 a4,4 0 0 1 4,4 v18 a4,4 0 0 1 -4,4 h-212.16223700767102 z"><title>Claude Code + vid: 9.0k average (6.0k, 6.0k, 14.9k)</title></path>
+<circle class="dot" cx="334.51205457981837" cy="435" r="4"/>
+<circle class="dot" cx="334.51205457981837" cy="435" r="4"/>
+<circle class="dot" cx="549.4626018633762" cy="435" r="4"/>
+<text class="t1" x="561.4626018633762" y="440" font-size="14" font-weight="600">9.0k</text>
+<text class="t1" x="32" y="492" font-size="15" font-weight="600">Memory the agent used</text>
+<text class="win" x="780" y="492" font-size="18" font-weight="700" text-anchor="end">12% less with vid</text>
+<text class="t2" x="32" y="524" font-size="13">Claude Code alone</text>
+<line class="grid" x1="190" x2="190" y1="502" y2="536" stroke-width="1"/>
+<path class="s0" d="M190,506 h405.49833762333765 a4,4 0 0 1 4,4 v18 a4,4 0 0 1 -4,4 h-405.49833762333765 z"><title>Claude Code alone: 1.59 GB average (1.73 GB, 1.67 GB, 1.36 GB, 1.58 GB)</title></path>
+<circle class="dot" cx="637.6190476190476" cy="519" r="4"/>
+<circle class="dot" cx="620.4804804804804" cy="519" r="4"/>
+<circle class="dot" cx="540.8365508365507" cy="519" r="4"/>
+<circle class="dot" cx="599.0572715572715" cy="519" r="4"/>
+<text class="t1" x="649.6190476190476" y="524" font-size="14" font-weight="600">1.59 GB</text>
+<text class="t2" x="32" y="560" font-size="13">Claude Code + vid</text>
+<line class="grid" x1="190" x2="190" y1="538" y2="572" stroke-width="1"/>
+<path class="s1" d="M190,542 h357.75818675818664 a4,4 0 0 1 4,4 v18 a4,4 0 0 1 -4,4 h-357.75818675818664 z"><title>Claude Code + vid: 1.40 GB average (1.55 GB, 1.55 GB, 1.11 GB)</title></path>
+<circle class="dot" cx="589.7318747318748" cy="555" r="4"/>
+<circle class="dot" cx="589.4798369798369" cy="555" r="4"/>
+<circle class="dot" cx="476.06284856284856" cy="555" r="4"/>
+<text class="t1" x="601.7318747318748" y="560" font-size="14" font-weight="600">1.40 GB</text>
 </svg>

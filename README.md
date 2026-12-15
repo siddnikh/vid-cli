@@ -14,7 +14,7 @@ $ vid audio launch-h
 {"ok":true,"voice":{"integratedLufs":-13.7,"truePeakDb":-1.9,"speakingSeconds":46.5},"music":{"belowVoiceDb":24.8,"duckDepthDb":13.3},"warnings":[]}
 ```
 
-**Same edit, with and without vid** (Claude Code, headless, same clip and instructions): 3.3 minutes instead of 9.3, 40% fewer output tokens, $1.16 instead of $1.46. [Method and traces](benchmarks/README.md).
+**Same edit, with and without vid** (Claude Code, headless, same clip and instructions): about 2.8x faster (3.3 minutes instead of 9.3), 21% cheaper ($1.16 instead of $1.46), and captions about 3x larger. [Method and traces](benchmarks/README.md).
 
 ![Benchmark: time, output tokens, cost and peak memory, Claude Code alone vs with vid](benchmarks/benchmark.svg)
 
@@ -38,7 +38,7 @@ Then tell your agent: *"Read AGENTS.md in vid-cli, then edit ~/Desktop/take1.mov
 - **Text that looks finished by default**: presets (`title`, `lower-third`, `callout`, `label`, `quote`, `neon`, `kinetic` and more), glow, drop shadow, highlighted words, ten in and out animations (`pop`, `slide-*`, `typewriter`, `wipe`, `blur-in`...), and fonts by name (`vid fonts`). Animations render only their moving frames, so a 5 s title costs 19 images, not 150.
 - **Follow camera**: put a landscape recording in a vertical video (or the person in a side panel) and a smoothed virtual camera keeps their head in frame, with a dead zone and eased pans.
 - **16:9 to 9:16 reframing** for ordinary footage: `vid reframe` tracks faces (OpenCV YuNet, on the CPU), resets the camera at every scene cut, and has `center`, `blur` (podcast style) and `split` (two people stacked) modes.
-- **Memes**: a library of 75 meme formats, reactions and sounds with what each one means and when it lands. `vid meme find "<the joke>"` picks the reference, and `vid meme add --word "<punchline>"` drops the original meme into the timeline right after that word. The `meme-editor` skill teaches agents the timing and the rules.
+- **Memes**: a library of 236 real memes (173 meme images with checked Imgflip links, 30 reactions, 33 sounds; 90 link to their Know Your Meme page), each with what it means and when it lands. `vid meme find "<the joke>"` picks the reference, and `vid meme add --word "<punchline>"` drops the original meme into the timeline right after that word. The `meme-editor` skill teaches agents the timing and the rules.
 - **Transcription** with word timestamps: local whisper.cpp, Groq, OpenAI, Deepgram, AssemblyAI, ElevenLabs, or your own command.
 - **Automatic pause cuts and retake detection**: `vid cuts` proposes subject clips from the transcript and silence detection, flags repeated takes, and writes them with `--apply`.
 - **Voice cleanup and repair**: noise reduction, compression and loudness normalisation, locally with ffmpeg or with ElevenLabs. Optional repairs: `--echo` removes room reverb (local DeepFilterNet through uv, or a built-in spectral dereverb without Python), `--denoise neural`, `--declick`, `--declip`, and `--voice warm|clear|broadcast` EQ presets. Timing stays within 0.25 ms of the recording, and the report gives the noise floor, loudness and reverb tail before and after.
@@ -47,6 +47,8 @@ Then tell your agent: *"Read AGENTS.md in vid-cli, then edit ~/Desktop/take1.mov
 - **GIPHY stickers and GIFs**: search and download; stickers keep their transparency over the video.
 - **YouTube clips**: search, and cut a section into the project's assets.
 - **Audio mixing**: the subject's voice, music and sound effects with volume, fades, looping, and automatic ducking of music under speech. `vid audio` checks the mix in about a second (voice loudness, how far the music sits under the voice, how deep it ducks) so agents don't measure it by hand.
+- **Music in one command**: `vid music add <project> <song>` imports a file, link or YouTube URL, sets the volume about 21 dB under the voice, ducks it, fades it, and loops it only when the song is short. `--from` skips the intro, and `--drop-at <t>` lands the song's drop on a chosen moment.
+- **122 sound effects**, made locally and free to use without credit: UI clicks and dings, whooshes, impacts, risers and downers (1 to 8 s), stingers, glitches, cartoon sounds and loopable ambience beds (10 to 30 s). `vid sfx find "<moment>"` picks one, and `vid sfx add --word "<word>"` lands it on the beat: whooshes peak on the word and risers end on it.
 - **Snapshots, previews and renders**: PNG frames for the agent to inspect, fast half-resolution previews, full renders, and `--from/--to` for one section.
 - **MCP server**: `vid mcp` exposes every command as a tool; snapshots and key checks come back as images.
 - **JSON-first CLI**: one JSON object per command, `{"ok": false, "error", "hint"}` on failure, and a JSON Schema for `project.json`.
@@ -55,9 +57,9 @@ Then tell your agent: *"Read AGENTS.md in vid-cli, then edit ~/Desktop/take1.mov
 
 ### Benchmark details
 
-Claude Code, headless, gets the same green screen clip and the same instructions (key, cut pauses, captions, timed logo, ducked music), once with only ffmpeg and once with vid. Every run of both produced a correct video; with vid 0.2.0 it took **3.3 minutes instead of 9.3**, wrote **40% fewer tokens**, cost **$1.16 instead of $1.46**, and its captions were about three times larger. Method, traces, caveats and the harness to rerun it: [benchmarks/](benchmarks/README.md).
+Claude Code, headless, gets the same green screen clip and the same instructions (key, cut pauses, captions, timed logo, ducked music), once with only ffmpeg and once with vid. Every run of both produced a correct video; with vid it took **3.3 minutes instead of 9.3**, wrote **40% fewer tokens**, cost **$1.16 instead of $1.46**, and its captions were about three times larger. Method, traces, caveats and the harness to rerun it: [benchmarks/](benchmarks/README.md).
 
-![Frames from a plain run (top) and a vid run (bottom) of the benchmark: same captions, vid's are larger and highlighted](benchmarks/frames.png)
+![The same frame from both videos. Alone: captions are one small line covering 4% of the frame. With vid: two large lines with the spoken word highlighted, covering 12% of the frame](benchmarks/frames.png)
 
 ### Measured speed
 

@@ -14,7 +14,7 @@ import { ensureDir, parseTime, resolveAsset, VidError } from "../lib/utils";
 
 const USAGE = [
   'vid meme add <project> <format id|name|query> (--word "<punchline word>" | --at <timeline seconds>) [--kind image|reaction|sound] [--duration 1.5] [--box x,y,w,h] [--pick N] [--name n]',
-  'vid meme find "<what you want to express>" [--tone ironic|satirical|wholesome|absurd|self-deprecating] [--kind template|reaction|sound] [--count 5] [--project p]',
+  'vid meme find "<what you want to express>" [--tone ironic|satirical|wholesome|absurd|self-deprecating] [--kind template|reaction|sound] [--count 5] [--project p] [--refs]',
   'vid meme templates "<query>" [--count 10] [--refresh]',
   'vid meme make <project> --template <imgflip id|name|format id|image path> --text "box 1" --text "box 2" [--style classic|modern] [--name n]',
   'vid meme clip <project> "<query>" [--kind reaction|sound] [--count 6] [--pick N --from <t> --to <t>] [--name n]',
@@ -83,6 +83,7 @@ async function find(rest: string[], flags: Record<string, string | true>) {
   const kind = oneOf<MemeKind>(flags.kind, KINDS, "kind");
   const count = intFlag(flags.count, 5, 1, 30, "count");
   const project = typeof flags.project === "string" ? flags.project : "<project>";
+  const refs = flags.refs !== undefined;
   const matches = findFormats(intent, { tone, kind, count });
   return {
     intent,
@@ -102,6 +103,7 @@ async function find(rest: string[], flags: Record<string, string | true>) {
       captionPattern: f.captionPattern ?? undefined,
       timing: f.timing,
       imgflipId: f.imgflipId ?? undefined,
+      ...(refs ? { imageUrl: f.imgflipUrl, reference: f.reference, searchQueries: f.searchQueries } : {}),
       next: followUp(f, project),
     })),
     next: matches.length
@@ -126,7 +128,7 @@ async function templates(rest: string[], flags: Record<string, string | true>) {
     note: "\"layout\": true means vid knows where each text box sits; others get top/bottom text (classic) or a white caption bar (modern)",
     next: results.length
       ? `vid meme make <project> --template ${results[0]!.id} --text "..." --text "..."`
-      : `nothing matched "${query}" in Imgflip's top ${list.templates.length}; try fewer words, or use a local image with --template /path/to/image.png`,
+      : `nothing matched "${query}" in Imgflip's top ${list.templates.length}; try fewer words, search vid's own library (more templates than the top 100) with vid meme find "${query}" --kind template --refs, or use a local image with --template /path/to/image.png`,
   };
 }
 

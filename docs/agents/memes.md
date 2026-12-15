@@ -21,11 +21,11 @@ The main job is **inserting recognisable existing memes** at the right moment. T
 
 | Command | What it does |
 |---|---|
-| `vid meme find "<the joke>" [--tone t] [--kind template\|reaction\|sound] [--count 5] [--project p]` | Ranks the built-in library of 75 memes (`src/lib/memes/formats.json`) by how well they fit what you want to say. Each result has `meaning`, `useWhen`, `avoidWhen`, `timing` and a ready `next` command, `vid meme add` first. |
+| `vid meme find "<the joke>" [--tone t] [--kind template\|reaction\|sound] [--count 5] [--project p] [--refs]` | Ranks the built-in library of 236 memes (`src/lib/memes/formats.json`: 173 meme images, 30 reactions, 33 sounds) by how well they fit what you want to say. Each result has `meaning`, `useWhen`, `avoidWhen`, `timing` and a ready `next` command, `vid meme add` first. `--refs` adds `imageUrl` (the blank Imgflip original), `reference` (its Know Your Meme page, where one was checked) and `searchQueries`, so you can look the meme up before using it. |
 | `vid meme add <project> <id\|name\|query> (--word "<word>" \| --at <t>) [--kind image\|reaction\|sound] [--duration 1.5] [--box x,y,w,h] [--pick N] [--name n]` | Puts the meme into the video. See below. |
 | `vid meme clip <project> "<query>" [--kind reaction\|sound] [--pick N --from t --to t]` | Only downloads, and lists or fetches clips without placing them. Lists GIPHY candidates (reactions, if `GIPHY_API_KEY` is set) and YouTube candidates. Sounds become short WAVs in `assets/memes/sfx/`, leading silence trimmed, normalised to -16 LUFS. |
 | `vid meme freeze <project> --at <t> [--zoom 1.3] [--focus x,y] [--look none\|sepia\|mono]` | Saves the rendered frame at `t` as a full-canvas PNG, optionally cropped in, for freeze-frame jokes. |
-| `vid meme templates "<query>"` and `vid meme make <project> --template <id> --text "..." --text "..."` | Rare: search Imgflip's top 100 templates and draw your own caption on one. Only when the person asks for a custom caption (see the end of this file). |
+| `vid meme templates "<query>"` and `vid meme make <project> --template <id> --text "..." --text "..."` | Rare: search Imgflip's live top 100 templates and draw your own caption on one. Only when the person asks for a custom caption (see the end of this file). Most library memes sit outside the top 100: find them with `vid meme find --kind template`; `vid meme add` and `make --template <format id>` use their stored image URL. |
 | `vid youtube clip <project> <url> --from --to --audio-only [--loudness -16] [--trim-silence]` | The general YouTube tool, for sounds you found yourself. |
 
 ### What `vid meme add` does

@@ -36,6 +36,8 @@ export type MemeFormat = {
   imgflipUrl?: string;
   tags: string[];
   boxes?: MemeBox[];
+  /** Know Your Meme page for the format, only where it was fetched and resolved. */
+  reference?: string;
 };
 
 export const MEME_FORMATS = formatsData as MemeFormat[];

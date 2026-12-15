@@ -20,7 +20,7 @@ Read `AGENTS.md` (in this folder, or in the vid install folder: `$(dirname $(dir
 3. `vid analyze <name>`: use `freeRegions` and `headTop` for placement.
 4. `vid clean-audio <name>` (add `--echo medium` for an echoey room, `--declick`, `--declip` or `--denoise neural` when the report or your ears call for it; see AGENTS.md section 4 Audio), then `vid transcribe <name>` (local by default; ask before any cloud provider).
 5. `vid cuts <name>`, review `possibleRetakes`, then `--apply`.
-6. Add pictures (`vid stock`, `vid giphy`, `vid youtube clip`, or files in `assets/`), text, `captions`, music with `duck: true`; `vid validate <name>` after every edit.
+6. Add pictures (`vid stock`, `vid giphy`, `vid youtube clip`, or files in `assets/`), text and `captions`. Add music with `vid music add <name> <song>`, which sets the level, ducking and fades. Add sound effects with `vid sfx find "<moment>"`, then `vid sfx add <name> <id> --word "<word>"`. Run `vid validate <name>` after every edit.
 7. `vid snapshot <name> --at a,b,c` at every moment something appears; open every PNG.
 8. `vid preview <name>`; fix; `vid render <name>`.
 9. Report: output path, duration, what's in it, render time, services used, credits files, and anything you weren't sure about.
