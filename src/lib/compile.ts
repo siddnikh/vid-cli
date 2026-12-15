@@ -79,14 +79,21 @@ export async function compile(loaded: Loaded, quality: Quality, output: Output) 
     }
 
     if (layer.type === "captions") {
-      const subject = timeline.layers.find((l) => l.layer.type === "subject" && (!layer.source || l.layer.id === layer.source));
-      if (!subject || subject.layer.type !== "subject")
+      const subjects = timeline.layers.filter((l) => l.layer.type === "subject" && (!layer.source || l.layer.id === layer.source));
+      if (!subjects.length)
         throw new VidError(`captions layer "${layer.id}" has no subject layer to caption`, "add a subject layer or set source to its id");
-      const transcript = await loadTranscript(dir, subject.layer.src);
-      if (!transcript) throw new VidError(`no transcript for ${subject.layer.src}`, `run "vid transcribe ${loaded.name}"`);
-      const words = toTimeline(transcript.words, subject.clips!, subject.start).filter((w) => w.end > start && w.start < end);
+      // Without a source, every subject layer is captioned, so one person split into several shots keeps one caption track.
+      const words: ReturnType<typeof toTimeline> = [];
+      for (const subject of subjects) {
+        if (subject.layer.type !== "subject") continue;
+        const transcript = await loadTranscript(dir, subject.layer.src);
+        if (!transcript) throw new VidError(`no transcript for ${subject.layer.src}`, `run "vid transcribe ${loaded.name}"`);
+        words.push(...toTimeline(transcript.words, subject.clips!, subject.start));
+      }
+      words.sort((a, b) => a.start - b.start);
+      const inRange = words.filter((w) => w.end > start && w.start < end);
       const { renderCaptions } = await import("./captions");
-      const cap = await renderCaptions(layer, words, { W, H, fps, start, end, cacheDir });
+      const cap = await renderCaptions(layer, inRange, { W, H, fps, start, end, cacheDir });
       if (cap) {
         const idx = addInput(cap.args);
         graph.push(`[${idx}:v]fps=${fps},format=rgba,setpts=PTS-STARTPTS+${n(start)}/TB[${label}]`);
@@ -193,6 +200,8 @@ export async function compile(loaded: Loaded, quality: Quality, output: Output) 
 
   const music: string[] = [];
   const ducked: string[] = [];
+  // Unducked, unlooped tracks are sound effects: the stems check measures music without them.
+  const effectsOnly = new Set<string>();
   project.audio.forEach((a, i) => {
     const path = resolveAsset(dir, a.src);
     const end = Math.min(duration, a.end ?? duration);
@@ -210,6 +219,7 @@ export async function compile(loaded: Loaded, quality: Quality, output: Output) 
       agraph.push(`[${fx}]atrim=end=${n(len)},${tail.join(",")}[m${i}]`);
     } else agraph.push([`[${idx}:a]aresample=48000`, "aformat=channel_layouts=stereo", ...tail].join(",") + `[m${i}]`);
     (a.duck ? ducked : music).push(`m${i}`);
+    if (!a.duck && !a.loop) effectsOnly.add(`m${i}`);
   });
 
   const voiceLabels = voices.map((v, i) => {
@@ -243,7 +253,10 @@ export async function compile(loaded: Loaded, quality: Quality, output: Output) 
     const sil = (l: string) => `anullsrc=r=48000:cl=stereo,atrim=0:${n(duration)}[${l}]`;
     agraph.push(sil("s0"), sil("s1"));
     agraph.push(`[s0]${voiceBus ? `[${voiceBus}]` : ""}amix=inputs=${voiceBus ? 2 : 1}:normalize=0:duration=first[vstem]`);
-    agraph.push(`[s1]${music.map((m) => `[${m}]`).join("")}amix=inputs=${music.length + 1}:normalize=0:duration=first[mstem]`);
+    const beds = music.filter((m) => !effectsOnly.has(m));
+    const measured = beds.length ? beds : music;
+    for (const m of music) if (!measured.includes(m)) agraph.push(`[${m}]anullsink`);
+    agraph.push(`[s1]${measured.map((m) => `[${m}]`).join("")}amix=inputs=${measured.length + 1}:normalize=0:duration=first[mstem]`);
     for (const [label, file] of [["vstem", "voice.wav"], ["mstem", "music.wav"]] as const) {
       stems.push("-map", `[${label}]`, "-c:a", "pcm_s16le", "-ar", "48000", join(output.dir, file));
     }
